@@ -96,6 +96,7 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
   rev_date <- as.Date(effective_date)
   for (ex in pp$S232_COUNTRY_EXEMPTIONS) {
     if (!(is.null(ex$expiry_date) || rev_date < ex$expiry_date)) next
+    if (!(is.null(ex$effective_date) || rev_date >= ex$effective_date)) next
     if (metal %in% ex$applies_to) {
       for (cty in as.character(ex$countries)) bc[[cty]] <- as.numeric(ex$rate)
     }

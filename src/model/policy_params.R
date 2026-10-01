@@ -411,6 +411,9 @@ load_policy_params <- function(yaml_path = NULL,
         countries = expanded,
         rate = entry$rate,
         applies_to = unlist(entry$applies_to),
+        # First day the entry applies (null = from the series start); the
+        # pre-2025 era dates its exemptions on both edges.
+        effective_date = if (!is.null(entry$effective_date)) as.Date(entry$effective_date) else NULL,
         expiry_date = if (!is.null(entry$expiry_date)) as.Date(entry$expiry_date) else NULL
       )
     })

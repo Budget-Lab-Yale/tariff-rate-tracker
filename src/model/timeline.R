@@ -272,6 +272,12 @@ discover_boundaries <- function(rev_dates, snapshot_dir = NULL, policy_params = 
   #     (there is no Ch99 offset for it; the derivative lines are ungated).
   if (!is.null(policy_params) && !is.null(policy_params$S232_COUNTRY_EXEMPTIONS)) {
     for (ex in policy_params$S232_COUNTRY_EXEMPTIONS) {
+      # Start edge too (gate `rev_date >= effective_date`, so it is the first
+      # day the entry applies) — the pre-2025 era dates exemptions both ways.
+      if (length(ex$effective_date) == 1 && !is.na(ex$effective_date)) {
+        S <- as.Date(ex$effective_date)
+        add_rec(S, owner_of(S), 's232_exemption_start')
+      }
       if (is.null(ex$expiry_date) || length(ex$expiry_date) == 0 || is.na(ex$expiry_date)) next
       E <- as.Date(ex$expiry_date)
       add_rec(E, owner_of(E), 's232_exemption_expiry')

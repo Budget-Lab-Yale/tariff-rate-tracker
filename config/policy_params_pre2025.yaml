@@ -71,6 +71,61 @@ series_horizon:
 iso_to_census:
   TR: '4890'
 
+# --- Section 232 country exemptions, dated (Phase 2c) -------------------------
+# REPLACES the baseline list (sequences replace under `extends:`). The baseline
+# models the 2025 position — CA/MX/EU/UK/JP/KR/AU/BR/AR/UA all exempt until
+# Proclamation 10896 (2025-03-12), Russia aluminum 200% with no start — which
+# read back into 2018 exempts Canada, Mexico and the EU when they were charged,
+# Japan and the UK before their 2022 deals, and charges Russia 200% from 2018.
+#
+# Most of the real history is already in the HTS: 9903.80.01 / 9903.85.01
+# "except products of ..." lists carry AU/AR/BR/KR (steel) and AU/AR (aluminum)
+# from 2018, CA/MX from 2019-05-20, the EU from 2022-01-01, JP (steel) from
+# 2022-04-01, UK (steel) and UA (steel) from 2022-06-01. This list adds ONLY what
+# the archives cannot express:
+#   * the 2018-03-23 .. 05-31 temporary exemptions (Proclamations 9710/9711 and
+#     9739/9740), which fall in the 2018 JSON gap — 2018_rev_8_1 is backdated to
+#     the 232 start, so without these its August exempt lists would govern;
+#   * UK aluminum from 2022-06-01 (Proclamation 10406), whose quota runs through
+#     separate in-quota headings the model does not read; decision 3 prices a
+#     tariff-rate quota at its in-quota rate;
+#   * Russia aluminum at 200% from 2023-03-10 (Proclamation 10522).
+# expiry_date is the first day the entry no longer applies; effective_date the
+# first day it does (null = from the series start).
+section_232_country_exemptions:
+  # Canada and Mexico: excluded from the 2018-03-23 start until 2018-06-01.
+  - countries: ['1220', '2010']
+    rate: 0
+    applies_to: ['steel', 'aluminum']
+    expiry_date: '2018-06-01'
+  # EU (then including the UK): temporary exemption until 2018-06-01.
+  - countries: ['eu', '4120']
+    rate: 0
+    applies_to: ['steel', 'aluminum']
+    expiry_date: '2018-06-01'
+  # Brazil aluminum: temporary until 2018-06-01 (its steel quota is in the HTS).
+  - countries: ['3510']
+    rate: 0
+    applies_to: ['aluminum']
+    expiry_date: '2018-06-01'
+  # South Korea aluminum: temporary until 2018-05-01 (its steel quota is in the HTS).
+  - countries: ['5800']
+    rate: 0
+    applies_to: ['aluminum']
+    expiry_date: '2018-05-01'
+  # United Kingdom aluminum: tariff-rate quota from 2022-06-01, priced in-quota.
+  - countries: ['4120']
+    rate: 0
+    applies_to: ['aluminum']
+    effective_date: '2022-06-01'
+    expiry_date: null
+  # Russia aluminum: 200% from 2023-03-10.
+  - countries: ['4621']
+    rate: 2.0
+    applies_to: ['aluminum']
+    effective_date: '2023-03-10'
+    expiry_date: null
+
 # --- Post-2025 authorities: OFF ----------------------------------------------
 # Same list as the pre_2025 counterfactual overlay (config/scenarios/pre_2025/),
 # for the same reason: these authorities did not exist before 2025, and §338 and

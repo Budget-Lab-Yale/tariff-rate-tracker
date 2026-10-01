@@ -2006,6 +2006,34 @@ run_test('check_annex_classification ignores pre-annex revisions', {
   stopifnot(nrow(anomalies) == 0)
 })
 
+run_test('Section 232 country exemptions gate on effective_date as well as expiry', {
+  # The pre-2025 era dates exemptions on both edges (Russia aluminum 200% from
+  # 2023-03-10; Canada/Mexico temporarily exempt until 2018-06-01). The 2025-26
+  # baseline entries carry no effective_date, so their behaviour is unchanged.
+  if (!exists('.s232_blanket_by_country', mode = 'function')) {
+    source(here('src', 'model', 'authority_adapter.R'))
+  }
+  if (!exists('is_232_exempt', mode = 'function')) {
+    source(here('src', 'pipeline', '05_parse_policy_params.R'))
+  }
+  pp <- list(S232_COUNTRY_EXEMPTIONS = list(
+    list(countries = c('1220', '2010'), rate = 0, applies_to = c('steel', 'aluminum'),
+         effective_date = NULL, expiry_date = as.Date('2018-06-01')),
+    list(countries = '4621', rate = 2.0, applies_to = 'aluminum',
+         effective_date = as.Date('2023-03-10'), expiry_date = NULL)))
+  s232 <- list(aluminum_exempt = character(0), aluminum_country_overrides = list())
+  at <- function(d) .s232_blanket_by_country(s232, pp, c('1220', '2010', '4621', '5700'),
+                                             as.Date(d), 'aluminum_exempt',
+                                             'aluminum_country_overrides', 'aluminum')
+  rate_of <- function(bc, cty) unname(unlist(bc)[cty])   # overlay may be a named list
+  early <- at('2018-03-23')     # CA/MX exempt; Russia not yet surcharged
+  stopifnot(identical(rate_of(early, c('1220', '2010')), c(0, 0)), !'4621' %in% names(early))
+  mid <- at('2019-01-01')       # CA/MX exemption expired; Russia still not surcharged
+  stopifnot(is.null(mid))
+  late <- at('2023-03-10')      # Russia surcharge starts on its first live day
+  stopifnot(identical(rate_of(late, '4621'), 2.0), !'1220' %in% names(late))
+})
+
 
 # =============================================================================
 # Summary
