@@ -75,6 +75,26 @@ parse_countries <- function(description) {
     return(list(type = 'specific', countries = c('BR'), exempt = character(0)))
   }
 
+  # Single-country headings worded "... that are the product of <country> ...":
+  # the 2018 Section 232 Turkey steel heading 9903.80.02 ("Products of iron or
+  # steel that are the product of Turkey and provided for in ... note 16(b) ...,
+  # except any exclusions that may be determined and announced by the Secretary
+  # of Commerce"). MUST come before the "except" branches below: the trailing
+  # "Secretary of Commerce" clause matches the generic except-products-of
+  # pattern, which found no country names and returned all_except with an empty
+  # exempt list — so the 50% Turkey rate became every country's steel rate.
+  # Only an unambiguous single country is taken; anything else falls through,
+  # including "product of Russia, or where ... smelted in Russia" (9903.85.67-.70):
+  # that scope is origin OR country-of-smelt, which no single country captures.
+  product_of <- str_match(desc_lower, 'that are (?:the )?products? of (?:the )?([a-z ]+?)(,? or |,| and | provided| enumerated|$)')
+  if (!is.na(product_of[1, 2]) && !str_detect(product_of[1, 3], 'or')) {
+    product_of <- product_of[1, 2]
+    named <- extract_country_names(product_of)
+    if (length(named) == 1) {
+      return(list(type = 'specific', countries = named, exempt = character(0)))
+    }
+  }
+
   # Check for "except" clauses that reference HTS headings, not countries.
   # e.g., "Except for derivative iron or steel products described in headings 9903.81.89..."
   # These are blanket rates — the "except" carves out other HTS codes, not countries.
@@ -143,7 +163,8 @@ extract_country_names <- function(text) {
     'ukraine' = 'UA', 'russia' = 'RU', 'russian federation' = 'RU',
     'india' = 'IN', 'switzerland' = 'CH', 'liechtenstein' = 'LI',
     'thailand' = 'TH', 'vietnam' = 'VN', 'viet nam' = 'VN',
-    'taiwan' = 'TW', 'indonesia' = 'ID'
+    'taiwan' = 'TW', 'indonesia' = 'ID',
+    'turkey' = 'TR'   # 2018-19 Section 232 steel (9903.80.01 exempt list, 9903.80.02)
   )
 
   text_lower <- tolower(text)

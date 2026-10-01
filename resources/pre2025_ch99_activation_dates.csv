@@ -8,7 +8,7 @@ ch99_code,activation_date,never_effective,first_revision,source,note
 9903.85.21,2020-08-16,FALSE,2020_rev_19,tariff_data_2020 begin_effect_date,Section 232 aluminum of Canada (+10%); published 2020-08-14.
 9903.89.55,2020-09-01,FALSE,2020_rev_20,tariff_data_2020 begin_effect_date,Section 301 EU large civil aircraft action; published 2020-08-31.
 9903.89.57,2021-01-12,FALSE,2021_prelim_rev_2,tariff_data_2021 begin_effect_date,Section 301 EU large civil aircraft action; published 2021-01-11.
-9903.89.61,2021-01-12,FALSE,2021_prelim_rev_2,tariff_data_2021 begin_effect_date,Section 301 EU large civil aircraft action; published 2021-01-11. The same editions also carry a malformed '9903.89,61' that classify_authority() leaves unknown.
+9903.89.61,2021-01-12,FALSE,2021_prelim_rev_2,tariff_data_2021 begin_effect_date,"Section 301 EU large civil aircraft action; published 2021-01-11. The same editions also carry a malformed '9903.89,61' that classify_authority() leaves unknown."
 9903.90.01,,TRUE,2021_prelim_rev_1,HTS text from 2021_prelim_rev_2: [Compiler's note: provision suspended],"Section 301 digital services tax action on France, suspended when announced and never collected."
 9903.90.02,,TRUE,2021_rev_4,HTS text: [Compiler's note: provision suspended],"Section 301 digital services tax action on Austria, suspended when announced and never collected."
 9903.90.03,,TRUE,2021_rev_4,HTS text: [Compiler's note: provision suspended],"Section 301 digital services tax action on India, suspended when announced and never collected."
@@ -18,5 +18,5 @@ ch99_code,activation_date,never_effective,first_revision,source,note
 9903.90.07,,TRUE,2021_rev_4,HTS text: [Compiler's note: provision suspended],"Section 301 digital services tax action on the United Kingdom, suspended when announced and never collected."
 9903.85.67,2023-03-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,Section 232 aluminum of Russia (200%); published 2023-03-09.
 9903.85.68,2023-03-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,Section 232 derivative aluminum of Russia (200%); published 2023-03-09.
-9903.85.69,2023-04-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,Section 232 aluminum smelted or cast in Russia (200%); published 2023-03-09 with the later start.
-9903.85.70,2023-04-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,Section 232 derivative aluminum smelted or cast in Russia (200%); published 2023-03-09 with the later start.
+9903.85.69,2023-04-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,"Section 232 aluminum of Russia (200%) admitted to a foreign trade zone under privileged foreign status before 2023-03-10; charged from 2023-04-10. Published 2023-03-09."
+9903.85.70,2023-04-10,FALSE,2023_rev_2,tariff_data_2023 begin_effect_date,"Section 232 derivative aluminum of Russia (200%) admitted to a foreign trade zone under privileged foreign status before 2023-03-10; charged from 2023-04-10. Published 2023-03-09."

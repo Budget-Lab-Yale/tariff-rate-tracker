@@ -64,6 +64,13 @@ series_horizon:
   start_date: '2016-01-01'
   end_date: '2024-12-31'
 
+# --- Census codes for pre-2025-only country references ------------------------
+# Merged into the baseline map (maps merge under `extends:`). Turkey appears only
+# in the 2018-19 Section 232 steel headings (9903.80.01's exempt list and the
+# 50% heading 9903.80.02), so it is mapped here rather than in the baseline.
+iso_to_census:
+  TR: '4890'
+
 # --- Post-2025 authorities: OFF ----------------------------------------------
 # Same list as the pre_2025 counterfactual overlay (config/scenarios/pre_2025/),
 # for the same reason: these authorities did not exist before 2025, and §338 and

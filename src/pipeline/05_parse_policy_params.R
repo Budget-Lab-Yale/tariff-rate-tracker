@@ -732,11 +732,18 @@ extract_section232_rates <- function(ch99_data, effective_date = NULL, policy_pa
   # UK steel deal; symmetric with aluminum and robust to future additions in
   # this range — the country is parsed from each entry's description rather
   # than hardcoded.
+  # Also 9903.80.xx entries scoped to ONE country: the 2018-19 Turkey 50% heading
+  # 9903.80.02. Without this it would either set every country's blanket rate
+  # (when mis-scoped all_except) or vanish (Turkey is in 9903.80.01's exempt list
+  # precisely because 9903.80.02 charges it). No 2025-26 9903.80 heading is
+  # country-specific, so this adds nothing there.
   steel_country_entries <- steel_entries %>%
-    filter(grepl('^9903\\.81\\.9[4-9]', ch99_code), !is.na(rate))
+    filter(grepl('^9903\\.81\\.9[4-9]', ch99_code) |
+             (grepl('^9903\\.80\\.', ch99_code) & country_type == 'specific'),
+           !is.na(rate))
   steel_country_overrides <- extract_country_specific_overrides(
     steel_country_entries,
-    label = 'Steel 232 country override (9903.81.94-99)'
+    label = 'Steel 232 country override (9903.81.94-99, country-specific 9903.80)'
   )
 
   if (nrow(steel_increase) > 0) {

@@ -1277,6 +1277,46 @@ run_test('activation dates gate through filter_active_ch99 (List 2 in 2018_rev_1
   stopifnot(!'9903.88.16' %in% late$ch99_code)
 })
 
+# --- Single-country "that are the product of X" headings (pre-2025 Phase 2c) --
+
+.turkey_2018 <- list(
+  s01 = paste('Products of iron or steel provided for in the tariff headings or subheadings',
+              'enumerated in note 16 to this subchapter, except products of Australia, of',
+              'Argentina, of South Korea, of Brazil, of Turkey or any exclusions that may be',
+              'determined and announced by the Secretary of Commerce'),
+  s02 = paste('Products of iron or steel that are the product of Turkey and provided for in',
+              'the tariff headings or subheadings enumerated in note 16(b) to this subchapter,',
+              'except any exclusions that may be determined and announced by the Secretary of',
+              'Commerce')
+)
+
+run_test('parse_countries scopes a "that are the product of Turkey" heading to Turkey', {
+  s02 <- parse_countries(.turkey_2018$s02)
+  stopifnot(s02$type == 'specific', identical(unname(s02$countries), 'TR'))
+  s01 <- parse_countries(.turkey_2018$s01)
+  stopifnot(s01$type == 'all_except', 'TR' %in% s01$exempt)
+  # Ambiguous or non-country objects fall through to the existing rules.
+  stopifnot(parse_countries('Aluminum articles that are the product of any country')$type != 'specific')
+})
+
+run_test('2018 Turkey 50% steel is an override, not every country\'s blanket rate', {
+  ch99 <- tibble::tibble(ch99_code = c('9903.80.01', '9903.80.02'), rate = c(0.25, 0.50),
+                         description = c(.turkey_2018$s01, .turkey_2018$s02)) %>%
+    mutate(scope = map(description, parse_countries),
+           country_type = map_chr(scope, 'type'),
+           countries = map(scope, 'countries'),
+           exempt_countries = map(scope, 'exempt')) %>%
+    select(-scope)
+  iso_before <- ISO_TO_CENSUS
+  r <- tryCatch({
+    ISO_TO_CENSUS <<- c(ISO_TO_CENSUS, TR = '4890')   # the era config's mapping
+    suppressMessages(extract_section232_rates(ch99, effective_date = as.Date('2018-08-13')))
+  }, finally = { ISO_TO_CENSUS <<- iso_before })
+  stopifnot(r$steel_rate == 0.25)
+  stopifnot('TR' %in% r$steel_exempt)
+  stopifnot(identical(r$steel_country_overrides[['4890']], 0.5))
+})
+
 # --- Expiry-date machinery (§301 exclusion windows; 2026-06-10) -------------
 
 run_test('extract_expiry_date_offset returns NA for empty/no-pattern text', {
