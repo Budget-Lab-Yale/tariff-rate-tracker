@@ -165,8 +165,10 @@ ok(!any(substr(P[c('plain', 'steel', 'solar', 'specific')], 1, 8) %in%
    'the plain good, steel, the solar line and the specific-duty line are on no list')
 grid <- expand_grid(hts10 = unname(P), country = c(code_of, brazil = BR, canada = CA)) %>%
   mutate(base_rate = unname(mfn[match(hts10, P)]),
-         # `solar` stands for a polysilicon or drone good: its Section 232 duty
-         # is the kind that does not displace the Section 301 duties.
+         # `solar` stands for a good whose Section 232 duty is on none of the
+         # overlay exclusion lists (a drone good; a polysilicon good before HTS
+         # 2026 rev_24 added note 52(f)(9) — that case is checked separately
+         # below with s232_displaces_fl301).
          statutory_rate_232 = case_when(hts10 == P['steel'] ~ 0.50,
                                         hts10 == P['solar'] ~ 0.15, TRUE ~ 0),
          rate_232 = statutory_rate_232,
@@ -256,6 +258,26 @@ ok(near(ec('ec301_proposed', 'steel', CN), 0.20) && near(ec('ec301_no_deals', 's
 ok(near(fl('ec301_no_deals', 'solar', VN) + ec('ec301_no_deals', 'solar', VN), 0.35) &&
      near(ec('ec301_proposed', 'solar', JP), 0.025) && near(ec('ec301_proposed', 'solar', CN), 0.075),
    'polysilicon/drone Section 232 good: forced labor and the new duty both still apply')
+# Note 52(f)(9) (HTS 2026 rev_24): a polysilicon good is exempt from the
+# forced-labor duty only. Brazil's Section 301 duty still applies to it, and no
+# other row moves.
+local({
+  specs0 <- list(section_301_forced_labor = fl_spec,
+                 section_301_brazil = .build_section_301_brazil(pps[[1]], countries, START))
+  overlays <- function(g) suppressMessages(apply_section301_brazil(
+    suppressMessages(apply_section301_forced_labor(g, specs0, countries)),
+    specs0, NULL, countries))
+  stacked <- overlays(grid)
+  exempt <- overlays(mutate(grid, s232_displaces_fl301 = hts10 == P['solar']))
+  is_solar <- stacked$hts10 == P['solar']
+  ok(any(stacked$rate_s301fl[is_solar] > 0) && all(exempt$rate_s301fl[is_solar] == 0),
+     'note 52(f)(9): polysilicon good pays no forced-labor duty once flagged')
+  ok(identical(exempt$rate_s301fl[!is_solar], stacked$rate_s301fl[!is_solar]),
+     'note 52(f)(9): forced-labor duty unchanged on every other row')
+  ok(identical(exempt$rate_s301br, stacked$rate_s301br) &&
+       any(exempt$rate_s301br[is_solar] > 0),
+     'note 52(f)(9): Brazil Section 301 still applies to the polysilicon good')
+})
 # A specific-duty MFN rate counts as zero in the netting.
 ok(near(fl('ec301_proposed', 'specific', JP), 0.125) && near(ec('ec301_proposed', 'specific', JP), 0.025) &&
      near(ec('ec301_proposed', 'specific', DE), 0.05),

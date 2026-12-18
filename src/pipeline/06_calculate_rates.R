@@ -1006,8 +1006,12 @@ apply_section301_forced_labor <- function(rates, specs, countries) {
         paste(rates$country, rates$hts10, sep = '|') %in% key10
     }
 
-    # Full §232-scope exclusion, matching note 52(f) (shared .s232_in_scope).
+    # Full §232-scope exclusion, matching note 52(f): the shared
+    # .s232_in_scope mask plus the programs that are on note 52(f) but not on
+    # the Brazil §301 / §338 lists (polysilicon, note 52(f)(9)).
     in_232_scope <- .s232_in_scope(rates)
+    if ('s232_displaces_fl301' %in% names(rates))
+      in_232_scope <- in_232_scope | coalesce(rates$s232_displaces_fl301, FALSE)
 
     common_full_hit <- code_hit(common_full)
     country_full_hit <- rule_hit('full')
@@ -2497,6 +2501,7 @@ calculate_rates_for_revision <- function(
   polysilicon_products <- character(0)
   drone_products <- character(0)
   nondisplacing_products <- character(0)
+  fl301_displacing_products <- character(0)
   metal_program_products <- character(0)
   s232_country_codes <- character(0)
   heading_gates <- lapply(s232_headings, function(cfg) isTRUE(cfg$enabled))
@@ -2561,6 +2566,7 @@ calculate_rates_for_revision <- function(
     polysilicon_products <- character(0)
     drone_products <- character(0)
     nondisplacing_products <- character(0)
+    fl301_displacing_products <- character(0)
     # Parts (auto_parts + mhd_parts) tracked separately from whole vehicles.
     # USMCA-qualifying PARTS are fully exempt from 232 (HTS 9903.94.06 for auto
     # parts; Proclamation 10984 for MHD parts) until Commerce stands up a
@@ -2665,6 +2671,21 @@ calculate_rates_for_revision <- function(
                'comment in the config.')
         if (!isTRUE(cfg$displaces_overlays))
           nondisplacing_products <- c(nondisplacing_products, matched)
+        # A program can be on ONE overlay's exclusion list without being on the
+        # others. Polysilicon: HTS 2026 rev_24 added it to note 52(f)(9)
+        # (forced-labor §301) but left notes 50(a)(vi) and 51(c) unamended. Such
+        # a program names the overlays it displaces; its products stay
+        # non-displacing for the shared mask and are excluded from the named
+        # overlay only. Only 'fl301' is implemented.
+        if (is.character(cfg$displaces_overlays)) {
+          unknown_overlays <- setdiff(cfg$displaces_overlays, 'fl301')
+          if (length(unknown_overlays) > 0)
+            stop('Section 232 heading "', tariff_name, '" names overlay(s) ',
+                 paste(unknown_overlays, collapse = ', '), ' in ',
+                 'displaces_overlays; only \'fl301\' (note 52(f)) is ',
+                 'implemented as a single-overlay displacement.')
+          fl301_displacing_products <- c(fl301_displacing_products, matched)
+        }
 
         heading_product_lists[[tariff_name]] <- list(
           products = matched,
@@ -2708,6 +2729,7 @@ calculate_rates_for_revision <- function(
     polysilicon_products <- unique(polysilicon_products)
     drone_products <- unique(drone_products)
     nondisplacing_products <- unique(nondisplacing_products)
+    fl301_displacing_products <- unique(fl301_displacing_products)
     parts_products <- unique(parts_products)
 
     # Note 39(a)(1)-(9) excludes semi articles from stacking with 232 autos,
@@ -2974,6 +2996,9 @@ calculate_rates_for_revision <- function(
               'overlay mask: ', paste(nondisplacing_collision, collapse = ', '))
     rates$s232_nondisplacing <- rates$hts10 %in%
       setdiff(nondisplacing_products, displacing_232_products)
+    # Note 52(f) alone: read by apply_section301_forced_labor(), not by the
+    # shared mask, so Brazil §301 and §338 keep applying on these rows.
+    rates$s232_displaces_fl301 <- rates$hts10 %in% fl301_displacing_products
   }
 
   # statutory_rate_232 is set after step 4c (deal overrides) — see below.
