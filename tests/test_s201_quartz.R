@@ -71,8 +71,8 @@ check(identical(classify_authority('9903.45.30'), 'section_201'),
       '9903.45.30 -> section_201 (quartz, note 41 — codified)')
 check(identical(classify_authority('9903.45.31'), 'section_201'),
       '9903.45.31 -> section_201 (quartz, note 41 — codified)')
-check(identical(classify_authority('9903.45.33'), 'section_232'),
-      '9903.45.33 -> section_232 (polysilicon residue, note 42)')
+check(identical(classify_authority('9903.45.43'), 'section_232'),
+      '9903.45.43 -> section_232 (polysilicon, note 42 — codified by rev_24)')
 check(identical(classify_authority('9903.45.21'), 'section_201'),
       '9903.45.21 -> section_201 (solar, unchanged)')
 

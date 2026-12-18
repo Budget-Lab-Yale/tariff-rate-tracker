@@ -844,19 +844,19 @@ run_test('section_232 pharmaceuticals from 9903.04.60-.70', {
   stopifnot(classify_authority('9903.04.71') == 'other')
 })
 
-run_test('quartz .30/.31 route to section_201; polysilicon .32-.36 to section_232', {
-  # The polysilicon §232 proclamation (eff. 2026-12-04) claims note 42 at
+run_test('quartz .30/.31 route to section_201; polysilicon .40-.53 to section_232', {
+  # The polysilicon §232 proclamation (eff. 2026-12-04) claimed note 42 at
   # 9903.45.30-.36, but USITC used .30/.31 for the quartz safeguard (note 41)
-  # in rev_16, effective 2026-08-15 — and rev_17 carries no polysilicon heading
-  # at all. The codified headings win; polysilicon keeps the .32-.36 residue
-  # until one of the two programs is renumbered. This assertion previously read
-  # .30/.36 -> section_232 on the pre-codification assumption.
+  # in rev_16. HTS 2026 rev_24 codified polysilicon at 9903.45.40-.53 instead;
+  # .32-.36 were never established and fall back to the safeguard bucket.
   stopifnot(classify_authority('9903.45.29') == 'section_201')
   stopifnot(classify_authority('9903.45.30') == 'section_201')
   stopifnot(classify_authority('9903.45.31') == 'section_201')
-  stopifnot(classify_authority('9903.45.32') == 'section_232')
-  stopifnot(classify_authority('9903.45.36') == 'section_232')
-  stopifnot(classify_authority('9903.45.37') == 'section_201')
+  stopifnot(classify_authority('9903.45.32') == 'section_201')
+  stopifnot(classify_authority('9903.45.39') == 'section_201')
+  stopifnot(classify_authority('9903.45.40') == 'section_232')
+  stopifnot(classify_authority('9903.45.53') == 'section_232')
+  stopifnot(classify_authority('9903.45.54') == 'section_201')
 })
 
 run_test('Solar Section 201 is live through 2026-02-06 and dead on 2026-02-07', {
@@ -1781,10 +1781,15 @@ run_test('polysilicon product resources separate ad valorem and MIP-only scope',
     here('resources', 's232_polysilicon_mip_products.csv'),
     col_types = cols(hts10 = col_character(), mip_amount = col_double(),
                      .default = col_character()), show_col_types = FALSE)
-  stopifnot(nrow(adval) == 9, nrow(mip) == 10,
+  stopifnot(nrow(adval) == 7, nrow(mip) == 8,
             !'2804610000' %in% adval$hts10,
             '2804610000' %in% mip$hts10,
             setequal(adval$hts10, setdiff(mip$hts10, '2804610000')))
+  # Headings 9903.45.52/.53 (note 42(e), HTS 2026 rev_24) take cells and
+  # modules not made from polysilicon out of both layers. The 'Other'
+  # statistical lines are the non-crystalline-silicon (thin-film) ones.
+  thin_film <- c('8541420080', '8541430080')
+  stopifnot(!any(thin_film %in% adval$hts10), !any(thin_film %in% mip$hts10))
 })
 
 run_test('July 2026 484(f) crosswalk reaches every polysilicon wafer suffix', {
@@ -2238,6 +2243,18 @@ run_test('polysilicon apply records its component as non-displacing', {
                                              countries = '5520', pp = list())
   stopifnot(abs(out_d$rate_232[1] - 0.15) < 1e-12,
             all(out_d$rate_232_nondisplacing == 0))
+  # Naming a single overlay (polysilicon from HTS 2026 rev_24: note 52(f)(9)
+  # only) keeps the component non-displacing for the shared mask.
+  cfg_fl <- list(default_rate = 0.15, displaces_overlays = 'fl301')
+  out_fl <- apply_additive_232_program(base, '8541430010', cfg_fl,
+                                              countries = '5520', pp = list())
+  stopifnot(abs(out_fl$rate_232_nondisplacing[1] - 0.15) < 1e-12)
+})
+
+run_test('polysilicon config displaces forced-labor 301 only (note 52(f)(9))', {
+  cfg <- yaml::read_yaml(here('config', 'policy_params.yaml'))$section_232_headings
+  stopifnot(identical(cfg$polysilicon$displaces_overlays, 'fl301'),
+            identical(cfg$drones$displaces_overlays, FALSE))
 })
 
 

@@ -91,8 +91,9 @@ check(!('2026-07-24' %in% emitted) &&
 check(!('2026-02-07' %in% emitted) &&
         any(rd$effective_date == as.Date('2026-02-07')),
       'Solar Section 201 first dead day is a real revision edge, not a duplicate boundary')
-check('2026-12-04' %in% emitted,
-      'Polysilicon Section 232 effective-date boundary (2026-12-04) is minted')
+check(!('2026-12-04' %in% emitted) &&
+        any(rd$effective_date == as.Date('2026-12-04')),
+      'Polysilicon Section 232 date (2026-12-04) is a real revision edge (2026_rev_24 policy date), not a duplicate boundary')
 check('2026-04-01' %in% emitted,
       'Swiss first-dead-day boundary (2026-04-01) is minted')
 check(identical(owner_of('2026-04-01'), '2026_rev_4'),
@@ -130,7 +131,7 @@ if (have_ch99) {
   # On the production grid exactly these boundaries are mintable (incl. the
   # two Ch99 rate-less heading expiries 2025-06-01 / 2025-09-01).
   #
-  # Three dates are deliberately NOT here, all the same pattern: policy-dating a
+  # Four dates are deliberately NOT here, all the same pattern: policy-dating a
   # revision to its duty's legal turn-on makes that date a real revision edge, so
   # discover_boundaries drops the mint (owner_of returns NA on edges) and the
   # revision's own snapshot owns the date.
@@ -140,11 +141,13 @@ if (have_ch99) {
   #                                               s201_quartz program window
   #   2026-08-22  rev_17 (§338 Canada)         — was bnd_2026-08-19 until PP
   #                                               11056 moved the turn-on
-  # All three remain listed in boundary_overrides; that is harmless and is the
+  #   2026-12-04  rev_24 (polysilicon §232)    — minted from boundary_overrides
+  #                                               until rev_24 codified it
+  # All four remain listed in boundary_overrides; that is harmless and is the
   # established convention (2026-07-24 has been listed since rev_13 landed).
   expected <- c('2025-03-12', '2025-06-01', '2025-09-01', '2025-11-14',
                 '2026-02-20', '2026-04-01', '2026-07-22',
-                '2026-07-31', '2026-09-29', '2026-12-04',
+                '2026-07-31', '2026-09-29',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-10')) '2027-01-10',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                 # Start date of the ec301_* scenarios; no rate change in actual.

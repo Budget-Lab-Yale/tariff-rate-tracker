@@ -151,7 +151,10 @@ section_232_chapters:
 # 52(f) (forced-labor §301), note 50(a)(vi) (Brazil §301), note 51(c) (§338).
 # Those notes ENUMERATE the excluded actions by heading; a new §232 action
 # displaces the overlays only if its proclamation amends them. True for every
-# action through pharma; polysilicon (PP 2026-08-06) amends no note and stacks
+# action through pharma; false for drones, which amend no note and stack.
+# A program on one overlay's list but not the others names that overlay
+# instead: polysilicon is ['fl301'] (note 52(f)(9), HTS 2026 rev_24) and still
+# stacks with Brazil §301 and §338. Only 'fl301' is implemented.
 # (docs/internal/polysilicon_note52f_mask_2026-08-10.md).
 section_232_headings:
   autos_passenger:
@@ -171,10 +174,18 @@ section_232_headings:
     usmca_exempt: false
     displaces_overlays: true    # note 52(f)(1)
 
-  # Polysilicon and derivatives Section 232 action (PP 2026-08-06), effective
-  # 2026-12-04. The default and UK headings are additive; only the named trade-
-  # framework partners use a 15% total-duty floor. Raw 2804.61 polysilicon is
-  # MIP-only and therefore intentionally absent from products_file.
+  # Polysilicon and derivatives Section 232 action (PP 11052 of 2026-08-06),
+  # effective 2026-12-04, codified by HTS 2026 rev_24 as U.S. note 42 +
+  # headings 9903.45.40-.53. The default (.40) and UK (.42) headings are
+  # additive; only the named trade-framework partners (.41) use a 15%
+  # total-duty floor. Scope choices (docs/statutory_deviations.md S10, S19):
+  #   * 2804.61 is absent from products_file: only polysilicon INGOTS of that
+  #     subheading pay the ad valorem duty, and no statistical line separates
+  #     ingots from other polysilicon;
+  #   * the 'Other' cell and module lines (8541.42.0080, 8541.43.0080) are
+  #     absent: headings 9903.45.52/.53 take articles not made from polysilicon
+  #     out of both layers, and those lines are the non-crystalline-silicon
+  #     (thin-film) ones.
   polysilicon:
     products_file: 'resources/s232_polysilicon_adval_products.csv'
     effective_date: '2026-12-04'
@@ -189,10 +200,11 @@ section_232_headings:
       CTY_SWITZERLAND: 0.15
       CTY_LIECHTENSTEIN: 0.15
     usmca_exempt: false
-    # Annex II inserts note 42 + headings 9903.45.30-.36 and NOTHING else: the
-    # articles join no overlay exclusion note, so FL-301/Brazil-301/s338 keep
-    # applying on top. Flip only if a later action amends notes 52(f)/50(a)(vi)/51(c).
-    displaces_overlays: false
+    # HTS 2026 rev_24 added the articles of headings 9903.45.40-.51 to note
+    # 52(f)(9), so forced-labor §301 no longer applies to them from 2026-12-04.
+    # Notes 50(a)(vi) (Brazil §301) and 51(c) (§338) were not amended, so those
+    # two keep applying on top.
+    displaces_overlays: ['fl301']
     mip_model: documented_zero
     mip_products_file: 'resources/s232_polysilicon_mip_products.csv'
 

@@ -1,0 +1,35 @@
+# rev_24 ingest validation: does HTS 2026 revision 24 assemble, and does the
+# series move only where it should?
+#
+# rev_24 (published 2026-12-07, effective 2026-12-04) codifies the polysilicon
+# Section 232 action the series already carried from the proclamation:
+# U.S. note 42 and headings 9903.45.40-.53, plus note 52(f)(9), which exempts
+# those articles from the forced-labor Section 301 duties.
+#
+# Expectations against the current production vintage 2026-11-25-12 (rev_23,
+# horizon 2027-06-30):
+#   * IDENTICAL before 2026-12-04.
+#   * One new snapshot partition, 2026_rev_24 from 2026-12-04; the
+#     bnd_2026-12-04 mint disappears (now a real revision edge).
+#   * From 2026-12-04, two changes and nothing else:
+#       - rate_232 falls to zero on 8541.42.0080 and 8541.43.0080 (cells and
+#         modules not made from polysilicon; $3.15B of 2024 imports), about
+#         -0.015 pp on the overall rate;
+#       - rate_s301fl falls to zero on 8541.42.0010 and 8541.43.0010
+#         (polysilicon cells and modules), about -0.06 pp on the overall rate.
+#     rate_s301fl on the two 'Other' lines is unchanged.
+# A rate difference on any other line is worth stopping for.
+#
+# Validation root; does not move `latest`.
+#   bash scripts/submit_build_array.sh --config config/build/rev24_ingest.yaml
+#   Rscript scripts/compare_vintages.R \
+#     /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker/2026-11-25-12 \
+#     <.../.validation/rev24-ingest/<vintage>>
+model_data_root: /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker/.validation/rev24-ingest
+policy_params_path: config/policy_params.yaml
+scenarios: []
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true
