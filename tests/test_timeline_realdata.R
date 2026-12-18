@@ -21,7 +21,9 @@ check <- function(cond, msg) {
 
 pp <- load_policy_params()
 rd <- load_revision_dates()
-horizon <- as.Date('2026-12-31')
+# The build's own horizon, so the mints past the calendar's last revision
+# (2027-02-09, 2027-04-01) are in range, as they are in a real build.
+horizon <- as.Date(pp$SERIES_HORIZON_END)
 
 intervals <- rd %>%
   arrange(effective_date) %>%
@@ -88,12 +90,11 @@ if (have_ch99) {
   #   2026-04-01 Swiss framework expiry
   #   2026-07-22 Brazil §301 turn-on      (boundary_overrides)
   #   2026-07-31 patented-pharma exclusion (boundary_overrides)
-  #   2026-09-29 pharma §232 turn-on       (boundary_overrides)
   #   2027-02-09 drone §232 Annex III      (boundary_overrides; within horizon)
   #   2027-04-01 start date of the ec301_* scenarios (boundary_overrides; no
   #              rate change in actual)
   config_derived <- c('2025-03-12', '2025-11-14', '2026-02-20', '2026-04-01',
-                      '2026-07-22', '2026-07-31', '2026-09-29',
+                      '2026-07-22', '2026-07-31',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-04-01')) '2027-04-01')
 
@@ -116,10 +117,12 @@ if (have_ch99) {
   #   2026-07-24 rev_13 (forced-labor §301 / §122 sunset)
   #   2026-08-15 rev_16 (quartz §201)
   #   2026-08-22 rev_17 (§338 Canada)
+  #   2026-09-29 2026_rev_20 (pharma §232 turn-on; minted from
+  #              boundary_overrides until rev_20 codified it)
   #   2026-11-10 2026_rev_23 (moved the §301 cranes/chassis turn-on to 2027-01-10)
   #   2026-12-04 2026_rev_24 (polysilicon §232 turn-on)
-  edge_owned <- c('2026-07-24', '2026-08-15', '2026-08-22', '2026-11-10',
-                  '2026-12-04')
+  edge_owned <- c('2026-07-24', '2026-08-15', '2026-08-22', '2026-09-29',
+                  '2026-11-10', '2026-12-04')
 
   emitted <- as.character(b$date)
 
