@@ -253,6 +253,9 @@ There are two publication destinations. Pick whichever fits the audience.
 | Internal | array flow (`scripts/submit_build_array.sh --config …`) | Shared NFS tree (`<model_data_root>/<vintage>/`) | Other Budget Lab models on the same NFS share | Immutable dated vintages, all preserved on disk |
 | Git | `--publish-git` | `release/` in the repo | Public consumers reading via GitHub | Only latest on disk; history via `git log -- release/` |
 
+A third, manual step makes a vintage public: `scripts/publish_github_release.sh`
+(see [GitHub Release](#github-release-public-download) below).
+
 Git publish refuses to ship outputs that predate the current build (it skips
 stale daily CSVs) and requires `digest` (`arrow` only if a parquet output is
 reintroduced). A failed publish logs a warning but does not fail the build.
@@ -319,6 +322,33 @@ The shared tree is for downstream consumers, so only canonical products are mirr
 #### Manifest (internal)
 
 Every vintage includes `manifest.json` recording: vintage id, build start + publish timestamps, git commit + branch + dirty bit, the build flags actually used, R + key package versions, and `{path, size_bytes, sha256}` for every published file.
+
+---
+
+### GitHub Release (public download)
+
+The State of Tariffs interactive links its "detailed data" button to this repo's
+`releases/latest`. Nothing in the build creates that release, so **every time
+the interactive moves to a new tracker vintage, cut a release for that vintage**:
+
+```bash
+scripts/publish_github_release.sh 2026-11-25-12 v1.3 --scenarios ec301_proposed --dry-run   # verify + build the zip only
+scripts/publish_github_release.sh 2026-11-25-12 v1.3 --scenarios ec301_proposed             # create a DRAFT release
+scripts/publish_github_release.sh 2026-11-25-12 v1.3 --scenarios ec301_proposed --publish   # create it public
+```
+
+A vintage can hold scenarios that were never made public. `--scenarios a,b`
+names the `scenarios/<name>/` folders to publish; the rest are left out of the
+zip and dropped from the zipped `manifest.json`. `actual` is always included.
+Without the flag, every scenario in the vintage is published.
+
+The script checks the vintage against its `manifest.json` (sha256 of every
+listed file), zips the vintage folder as
+`tariff-rate-tracker_<vintage>.zip` (top-level `<vintage>/` directory, the
+layout of v1.0-v1.2), and creates release `<tag>` titled `data-<vintage>` at the
+vintage's build commit. `manifest.json` is copied with `repo_root` reduced to
+the repo name so no server path is published. A draft does not move
+`releases/latest`; publish it on GitHub after review.
 
 ---
 
