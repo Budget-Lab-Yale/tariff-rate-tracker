@@ -68,11 +68,8 @@ EXPORT_FULL_URL <- paste0(
   '?from=0101.21.00&to=9999.00.00&format=JSON&styles=true'
 )
 
-# The reststop host rejects the default R/libcurl user agent.
-EXPORT_USER_AGENT <- paste0(
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ',
-  '(KHTML, like Gecko) Chrome/124.0 Safari/537.36'
-)
+# Requests go out under R's own user agent. The reststop host refuses a
+# browser-style one with HTTP 403 (seen 2026-12-18), so do not override it.
 
 #' Get the name of the current USITC HTS release (status == "current")
 #'
@@ -82,9 +79,6 @@ get_current_release_name <- function(
   api_url = 'https://hts.usitc.gov/reststop/releaseList'
 ) {
   tryCatch({
-    old_ua <- getOption('HTTPUserAgent')
-    options(HTTPUserAgent = EXPORT_USER_AGENT)
-    on.exit(options(HTTPUserAgent = old_ua), add = TRUE)
     releases <- jsonlite::fromJSON(api_url, simplifyDataFrame = TRUE)
     current <- releases$name[releases$status == 'current']
     if (length(current) == 0) return(NA_character_)
@@ -105,9 +99,6 @@ download_hts_via_export <- function(dest_path, min_size_mb = 5) {
   message('  Destination: ', dest_path)
   dir.create(dirname(dest_path), recursive = TRUE, showWarnings = FALSE)
 
-  old_ua <- getOption('HTTPUserAgent')
-  options(HTTPUserAgent = EXPORT_USER_AGENT)
-  on.exit(options(HTTPUserAgent = old_ua), add = TRUE)
 
   tryCatch({
     download.file(EXPORT_FULL_URL, dest_path, mode = 'wb', quiet = FALSE)
@@ -226,9 +217,6 @@ download_release_file <- function(revision, filename,
   url <- build_reststop_file_url(release_name, filename)
   dir.create(dest_dir, recursive = TRUE, showWarnings = FALSE)
 
-  old_ua <- getOption('HTTPUserAgent')
-  options(HTTPUserAgent = EXPORT_USER_AGENT)
-  on.exit(options(HTTPUserAgent = old_ua), add = TRUE)
 
   message('  Downloading ', release_name, ' / ', filename)
   message('    URL: ', url)
@@ -345,9 +333,6 @@ revision_archive_present <- function(revision, archive_dir = 'data/hts_archives'
 check_release_currency <- function(archive_dir = 'data/hts_archives',
                                    api_url = 'https://hts.usitc.gov/reststop/releaseList') {
   releases <- tryCatch({
-    old_ua <- getOption('HTTPUserAgent')
-    options(HTTPUserAgent = EXPORT_USER_AGENT)
-    on.exit(options(HTTPUserAgent = old_ua), add = TRUE)
     jsonlite::fromJSON(api_url, simplifyDataFrame = TRUE)
   }, error = function(e) NULL)
 
