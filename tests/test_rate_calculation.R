@@ -684,6 +684,37 @@ run_test('parse_products: base_rate_type inheritance + stale-sibling flag', {
   stopifnot(abs(br[['1806202010']] - 0.05) < 1e-10)  # stale numeric — documented, not fixed here
 })
 
+run_test('nearest_parent_line: sources clear deeper levels, non-sources do not', {
+  #                     1     2     3     4     5     6
+  indent    <- c(       0L,   1L,   2L,   1L,   2L,   0L)
+  all_lines <- c(     TRUE, TRUE, FALSE, TRUE, FALSE, TRUE)
+  stopifnot(identical(nearest_parent_line(indent, all_lines),
+                      c(NA, 1L, 2L, 1L, 4L, NA)))
+  # Line 4 is not a source: it leaves line 2 in place, so line 5 (its child)
+  # inherits from the earlier subtree. base_rate relies on this (stale-sibling).
+  skip_line4 <- replace(all_lines, 4, FALSE)
+  stopifnot(identical(nearest_parent_line(indent, skip_line4),
+                      c(NA, 1L, 2L, 1L, 2L, NA)))
+  # A new top-level source clears everything below it, across a skipped level.
+  stopifnot(identical(nearest_parent_line(c(0L, 1L, 0L, 2L), c(TRUE, TRUE, TRUE, FALSE)),
+                      c(NA, 1L, NA, 3L)))
+})
+
+run_test('parse_products: n_ch99_refs counts references, not list cells', {
+  footnoted <- make_hts_item('1806.30.00', general = 'Free', indent = 0)
+  footnoted$footnotes <- list(list(value = 'See 9903.88.15 and 9903.88.03.'))
+  plain <- make_hts_item('1806.90.00', general = '2%', indent = 0)
+  plain$footnotes <- NULL
+  tmp <- tempfile(fileext = '.json')
+  jsonlite::write_json(list(footnoted, plain), tmp, auto_unbox = TRUE)
+  on.exit(unlink(tmp), add = TRUE)
+  p <- parse_products(tmp)
+  stopifnot(identical(p$n_ch99_refs, c(2L, 0L)))
+  stopifnot(identical(p$ch99_refs[[1]], c('9903.88.15', '9903.88.03')))
+  # Passing the already-read archive gives the same result as reading the file.
+  stopifnot(identical(p, parse_products(tmp, jsonlite::fromJSON(tmp, simplifyDataFrame = FALSE))))
+})
+
 run_test('parse_products: column 2 parsed from `other` with S2 typing', {
   # Same shape as the base_rate fixture above, but exercising the `other`
   # (column 2) field. Note the column-2 hierarchy is deliberately NOT parallel

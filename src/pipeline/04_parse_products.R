@@ -46,175 +46,102 @@ library(jsonlite)
 #' Parse all products from HTS JSON
 #'
 #' @param json_path Path to HTS JSON file
+#' @param hts_raw The same file already read with
+#'   fromJSON(simplifyDataFrame = FALSE); read from json_path when not supplied
 #' @return Tibble with product data
-parse_products <- function(json_path) {
-  message('Reading HTS JSON from: ', json_path)
-
-  # Read JSON
-  hts_raw <- fromJSON(json_path, simplifyDataFrame = FALSE)
+parse_products <- function(json_path,
+                           hts_raw = fromJSON(json_path, simplifyDataFrame = FALSE)) {
+  message('Parsing products from: ', json_path)
   message('  Total items: ', length(hts_raw))
 
-  # Build a rate inheritance stack: for statistical suffixes (empty general field),
-  # inherit the MFN rate from the nearest parent in the indent hierarchy.
-  # ~59% of HTS10 products are statistical suffixes with empty general fields.
+  # Every step below works on whole columns, one element per schedule line.
+  # Building a one-row tibble per line instead took ~100s per archive.
+  htsno   <- hts_text_field(hts_raw, 'htsno')
+  general <- hts_text_field(hts_raw, 'general')
+  other   <- hts_text_field(hts_raw, 'other')
+  indent  <- vapply(hts_raw, function(item) as.integer(item$indent %||% 0), integer(1))
+
+  # The schedule repeats a few thousand distinct rate strings across ~36k lines.
+  # Run the scalar rate helpers once per distinct string.
+  map_distinct <- function(text, rate_helper, value_type) {
+    distinct_text <- unique(text)
+    vapply(distinct_text, rate_helper, value_type, USE.NAMES = FALSE)[match(text, distinct_text)]
+  }
+  general_is_blank <- trimws(general) == ''
+  other_is_blank   <- trimws(other) == ''
+  own_rate      <- map_distinct(general, parse_rate, numeric(1))
+  own_rate_is_simple <- map_distinct(general, is_simple_rate, logical(1))
+  own_type      <- classify_rate_type(general)
+  own_col2_rate <- map_distinct(other, parse_rate, numeric(1))
+  own_col2_type <- classify_rate_type(other)
+
+  # Statistical suffixes (empty general field, ~59% of HTS10 products) inherit
+  # from the nearest parent in the indent hierarchy.
   #
   # Known edge case (rare): this assumes the JSON preserves parent-before-child
   # order and that indent levels increase monotonically within a heading. If
   # USITC changes the JSON structure (e.g., reorders items or introduces
   # non-standard indent jumps), inherited rates could be wrong. No validation
   # pass currently checks for these anomalies.
-  rate_stack <- list()  # indent level -> parsed rate (numeric or NA)
-  n_inherited <- 0L
+  #
+  # base_rate: only a line whose rate PARSES is a source. A specific/compound
+  # parent — whose rate is NA — is skipped and never clears deeper levels, so a
+  # suffix can inherit a STALE numeric from a prior sibling subtree (the known,
+  # parity-gated stale-sibling bug, todo.md).
+  rate_parent <- nearest_parent_line(indent, !is.na(own_rate) | own_rate_is_simple)
 
-  # Parallel type stack for base_rate_type (exposure flag). Deliberately does
-  # NOT reuse rate_stack: rate_stack only pushes when a rate PARSES (simple/
-  # free), so a specific/compound parent — whose rate is NA — never pushes and
-  # never clears deeper levels, and a suffix can then inherit a STALE numeric
-  # from a prior sibling subtree (the known, parity-gated stale-sibling bug,
-  # todo.md). type_stack instead resets on ANY legal line (non-empty general),
-  # mirroring the more-robust special_stack in extract_usmca_eligibility(), so
-  # base_rate_type reflects the TRUE nearest legal parent. Where the two stacks
-  # disagree (base_rate_type == 'specific_or_compound' but base_rate is a
-  # non-NA inherited number) is exactly where that bug bites — the flag surfaces
-  # it without changing any rate number.
-  type_stack <- list()  # indent level -> base_rate_type of nearest legal line
+  # base_rate_type (exposure flag): ANY legal line (non-empty general) is a
+  # source, as in extract_usmca_eligibility(), so it reflects the TRUE nearest
+  # legal parent. Where the two disagree (base_rate_type ==
+  # 'specific_or_compound' but base_rate is a non-NA inherited number) is exactly
+  # where the stale-sibling bug bites — the flag surfaces it without changing any
+  # rate number.
+  type_parent <- nearest_parent_line(indent, !general_is_blank)
 
-  # Column 2 stack. ONE stack carries both the numeric and the type, and it
-  # pushes on ANY legal column-2 line (non-empty `other`) — i.e. it follows the
-  # ROBUST type_stack discipline above, not the rate_stack discipline. That is
-  # deliberate: rate_stack's "push only when the rate parses" rule is what lets a
-  # statistical suffix inherit a stale numeric from a prior sibling subtree (the
-  # parity-gated stale-sibling bug). base_rate must keep that behaviour until
-  # that bug is fixed under its own parity gate; col2 is new, has no parity
-  # obligation, and therefore starts out correct: a specific/compound column-2
-  # parent pushes (rate = NA, type = 'specific_or_compound') and correctly
-  # SHADOWS any shallower numeric, so col2_rate is NA -> 0 with an honest type
-  # rather than a stale number from an unrelated sibling.
-  col2_stack <- list()  # indent level -> list(rate = numeric, type = character)
+  # Column 2: ANY legal column-2 line (non-empty `other`) is a source for both
+  # the numeric and the type, so the two can never disagree. A specific/compound
+  # column-2 parent correctly SHADOWS any shallower numeric: col2_rate is NA -> 0
+  # with an honest type rather than a stale number from an unrelated sibling.
+  col2_parent <- nearest_parent_line(indent, !other_is_blank)
 
-  # Process each item
-  products <- map_dfr(hts_raw, function(item) {
-    htsno <- item$htsno %||% ''
-    general <- item$general %||% ''
-    other <- item$other %||% ''
-    indent <- as.integer(item$indent %||% 0)
+  inherits_rate <- is.na(own_rate) & general_is_blank & !is.na(rate_parent)
+  inherits_type <- is.na(own_type) & general_is_blank & !is.na(type_parent)
+  inherits_col2 <- other_is_blank & !is.na(col2_parent)
+  base_rate      <- if_else(inherits_rate, own_rate[rate_parent], own_rate)
+  base_rate_type <- if_else(inherits_type, own_type[type_parent], own_type)
+  col2_rate      <- if_else(inherits_col2, own_col2_rate[col2_parent], own_col2_rate)
+  col2_rate_type <- if_else(inherits_col2, own_col2_type[col2_parent], own_col2_type)
 
-    # Update rate stack for any item with a rate (parents and products alike)
-    parsed <- parse_rate(general)
-    if (!is.na(parsed) || (is_simple_rate(general) || tolower(trimws(general)) == 'free')) {
-      rate_stack[[as.character(indent)]] <<- parsed
-      # Clear deeper indent levels (new parent resets children)
-      deeper <- names(rate_stack)[as.integer(names(rate_stack)) > indent]
-      for (d in deeper) rate_stack[[d]] <<- NULL
-    }
+  # Keep 10-digit codes and 8-digit candidates. Some tariff lines are leaves
+  # at 8 digits (no statistical suffix) — e.g., most of ch91 watches and ch98
+  # special provisions (473 lines in 2026_rev_2). Census reports these as
+  # HTS10 with a "00" suffix. Non-leaf 8-digit rows (those with 10-digit
+  # statistical children) are dropped in the post-pass below. Chapter 99
+  # entries are not products.
+  clean_code <- gsub('\\.', '', htsno)
+  is_numeric_code <- grepl('^[0-9]+$', clean_code)
+  is_8digit_line <- nchar(clean_code) == 8 & is_numeric_code
+  is_10digit_line <- nchar(clean_code) == 10 & is_numeric_code
+  is_product <- (is_10digit_line | is_8digit_line) & !grepl('^99', htsno)
 
-    # Update type stack on ANY legal line (non-empty general), including
-    # specific/compound parents that rate_stack skips — see the note above.
-    if (trimws(general) != '') {
-      type_stack[[as.character(indent)]] <<- classify_rate_type(general)
-      deeper_t <- names(type_stack)[as.integer(names(type_stack)) > indent]
-      for (d in deeper_t) type_stack[[d]] <<- NULL
-    }
+  ch99_refs <- lapply(hts_raw[is_product], function(item) extract_chapter99_refs(item$footnotes))
 
-    # Update the column-2 stack on ANY legal column-2 line (see note above).
-    if (trimws(other) != '') {
-      col2_stack[[as.character(indent)]] <<- list(
-        rate = parse_rate(other),
-        type = classify_rate_type(other)
-      )
-      deeper_c <- names(col2_stack)[as.integer(names(col2_stack)) > indent]
-      for (d in deeper_c) col2_stack[[d]] <<- NULL
-    }
-
-    # Keep 10-digit codes and 8-digit candidates. Some tariff lines are leaves
-    # at 8 digits (no statistical suffix) — e.g., most of ch91 watches and ch98
-    # special provisions (473 lines in 2026_rev_2). Census reports these as
-    # HTS10 with a "00" suffix. Non-leaf 8-digit rows (those with 10-digit
-    # statistical children) are dropped in the post-pass below.
-    clean_code <- gsub('\\.', '', htsno)
-    code_digits <- nchar(clean_code)
-    is_8digit_line <- code_digits == 8 && grepl('^[0-9]+$', clean_code)
-    if (!is_valid_hts10(htsno) && !is_8digit_line) {
-      return(NULL)
-    }
-
-    # Skip Chapter 99 entries (they're not products)
-    if (grepl('^99', htsno)) {
-      return(NULL)
-    }
-
-    hts10 <- normalize_hts(htsno)  # pads 8-digit codes to 10 with "00"
-    description <- item$description %||% ''
-
-    # Parse rate — inherit from parent if empty
-    base_rate <- parse_rate(general)
-    has_complex <- !is_simple_rate(general) && general != ''
-
-    # Classify rate type for this line (NA when general is empty/whitespace).
-    base_rate_type <- classify_rate_type(general)
-
-    if (is.na(base_rate) && trimws(general) == '' && indent > 0) {
-      # Statistical suffix: inherit from nearest parent
-      for (i in seq(indent - 1, 0, by = -1)) {
-        parent_rate <- rate_stack[[as.character(i)]]
-        if (!is.null(parent_rate)) {
-          base_rate <- parent_rate
-          n_inherited <<- n_inherited + 1L
-          break
-        }
-      }
-    }
-
-    # Inherit base_rate_type from the nearest legal parent for suffixes with an
-    # empty general (parallel to base_rate, but off the robust type_stack).
-    if (is.na(base_rate_type) && trimws(general) == '' && indent > 0) {
-      for (i in seq(indent - 1, 0, by = -1)) {
-        parent_type <- type_stack[[as.character(i)]]
-        if (!is.null(parent_type)) {
-          base_rate_type <- parent_type
-          break
-        }
-      }
-    }
-
-    # Column 2 rate for this line, with the same S2 convention as the general
-    # rate: parse_rate() gives a number only for a clean ad-valorem or "Free",
-    # classify_rate_type() records WHY it is NA otherwise.
-    col2_rate <- parse_rate(other)
-    col2_rate_type <- classify_rate_type(other)
-
-    # Statistical suffixes carry an empty `other`; inherit rate AND type
-    # together from the nearest legal column-2 parent (single stack, so the two
-    # can never disagree the way base_rate / base_rate_type can).
-    if (trimws(other) == '' && indent > 0) {
-      for (i in seq(indent - 1, 0, by = -1)) {
-        parent_col2 <- col2_stack[[as.character(i)]]
-        if (!is.null(parent_col2)) {
-          col2_rate <- parent_col2$rate
-          col2_rate_type <- parent_col2$type
-          break
-        }
-      }
-    }
-
-    # Extract Chapter 99 references
-    ch99_refs <- extract_chapter99_refs(item$footnotes)
-
-    tibble(
-      hts10 = hts10,
-      description = description,
-      base_rate = base_rate,
-      base_rate_raw = general,
-      base_rate_type = base_rate_type,
-      col2_rate = col2_rate,
-      col2_rate_raw = other,
-      col2_rate_type = col2_rate_type,
-      ch99_refs = list(ch99_refs),
-      has_complex_rate = has_complex,
-      n_ch99_refs = length(ch99_refs),
-      is_8digit_line = is_8digit_line
-    )
-  })
+  products <- tibble(
+    hts10 = vapply(htsno[is_product], normalize_hts, character(1),
+                   USE.NAMES = FALSE),  # pads 8-digit codes to 10 with "00"
+    description = hts_text_field(hts_raw[is_product], 'description'),
+    base_rate = base_rate[is_product],
+    base_rate_raw = general[is_product],
+    base_rate_type = base_rate_type[is_product],
+    col2_rate = col2_rate[is_product],
+    col2_rate_raw = other[is_product],
+    col2_rate_type = col2_rate_type[is_product],
+    ch99_refs = ch99_refs,
+    has_complex_rate = (!own_rate_is_simple & general != '')[is_product],
+    n_ch99_refs = lengths(ch99_refs),
+    is_8digit_line = is_8digit_line[is_product]
+  )
+  n_inherited <- sum(inherits_rate[is_product])
 
   # Post-pass: keep 8-digit lines only when they are LEAVES (no 10-digit
   # statistical children in this revision). An 8-digit parent with children

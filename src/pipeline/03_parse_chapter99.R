@@ -166,12 +166,12 @@ extract_country_names <- function(text) {
 #' Parse all Chapter 99 entries from HTS JSON
 #'
 #' @param json_path Path to HTS JSON file
+#' @param hts_raw The same file already read with
+#'   fromJSON(simplifyDataFrame = FALSE); read from json_path when not supplied
 #' @return Tibble with parsed Chapter 99 data
-parse_chapter99 <- function(json_path) {
-  message('Reading HTS JSON from: ', json_path)
-
-  # Read JSON
-  hts_raw <- fromJSON(json_path, simplifyDataFrame = FALSE)
+parse_chapter99 <- function(json_path,
+                            hts_raw = fromJSON(json_path, simplifyDataFrame = FALSE)) {
+  message('Parsing Chapter 99 from: ', json_path)
   message('  Total items: ', length(hts_raw))
 
   # Filter to Chapter 99 entries (9903.xx.xx)
