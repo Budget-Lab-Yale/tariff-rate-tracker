@@ -1462,64 +1462,43 @@ extract_usmca_eligibility <- function(hts_raw) {
   # (~59% of HTS10s) were false-negative on S/S+ (extreme-eta review item 6:
   # 2709.00.20.10 crude FALSE while sibling 2709.00.10.00 TRUE). Mirrors the
   # base-rate inheritance stack in parse_products().
-  special_stack <- list()  # indent level -> special text of nearest legal line
+  htsno   <- hts_text_field(hts_raw, 'htsno')
+  special <- hts_text_field(hts_raw, 'special')
+  general <- hts_text_field(hts_raw, 'general')
+  indent  <- vapply(hts_raw, function(item) as.integer(item$indent %||% 0), integer(1))
 
-  products <- map_dfr(hts_raw, function(item) {
-    htsno <- item$htsno %||% ''
-    special <- item$special %||% ''
-    general <- item$general %||% ''
-    indent <- as.integer(item$indent %||% 0)
+  # Legal-line boundary: any item with rate or special text is a source and
+  # clears deeper levels, so siblings' specials can't leak across branches.
+  is_legal_line <- trimws(general) != '' | trimws(special) != ''
+  special_parent <- nearest_parent_line(indent, is_legal_line)
+  # Statistical suffix with empty special: inherit from nearest legal parent
+  special <- if_else(!is_legal_line & !is.na(special_parent),
+                     special[special_parent], special)
 
-    # Legal-line boundary: any item with rate or special text resets this
-    # indent level (and deeper) so siblings' specials can't leak across
-    # branches.
-    if (trimws(general) != '' || trimws(special) != '') {
-      special_stack[[as.character(indent)]] <<- special
-      deeper <- names(special_stack)[as.integer(names(special_stack)) > indent]
-      for (d in deeper) special_stack[[d]] <<- NULL
-    }
+  # Process 10-digit codes and 8-digit leaf candidates (the latter padded
+  # to 10 with "00", matching parse_products(); non-leaf 8-digit rows are
+  # dropped in the post-pass below). Skip Chapter 99.
+  clean <- gsub('\\.', '', htsno)
+  is_8digit_line <- nchar(clean) == 8 & grepl('^[0-9]+$', clean)
+  is_product <- (nchar(clean) == 10 | is_8digit_line) & !grepl('^99', htsno)
 
-    # Process 10-digit codes and 8-digit leaf candidates (the latter padded
-    # to 10 with "00", matching parse_products(); non-leaf 8-digit rows are
-    # dropped in the post-pass below). Skip Chapter 99.
-    clean <- gsub('\\.', '', htsno)
-    is_8digit_line <- nchar(clean) == 8 && grepl('^[0-9]+$', clean)
-    if ((nchar(clean) != 10 && !is_8digit_line) || grepl('^99', htsno)) {
-      return(NULL)
-    }
-    hts10 <- if (is_8digit_line) paste0(clean, '00') else clean
+  # USMCA eligibility: "S" or "S+" among the program codes in ANY parenthesized
+  # group. Some products have S/S+ in secondary groups, e.g.:
+  #   "Free (BH,CL,...) 5.1¢/liter (PA) See 9823.xx.xx (S+)"
+  lists_usmca <- function(special_text) {
+    groups <- str_extract_all(special_text, '\\(([^)]+)\\)')[[1]]
+    programs <- trimws(unlist(strsplit(gsub('[()]', '', groups), ',')))
+    any(programs %in% c('S', 'S+'))
+  }
+  distinct_special <- unique(special[is_product])
+  special_lists_usmca <- vapply(distinct_special, lists_usmca, logical(1), USE.NAMES = FALSE)
 
-    # Statistical suffix with empty special: inherit from nearest legal parent
-    if (trimws(special) == '' && trimws(general) == '' && indent > 0) {
-      for (i in seq(indent - 1, 0, by = -1)) {
-        parent_special <- special_stack[[as.character(i)]]
-        if (!is.null(parent_special)) {
-          special <- parent_special
-          break
-        }
-      }
-    }
-
-    # Extract program codes from ALL parenthesized groups
-    # Some products have S/S+ in secondary groups, e.g.:
-    #   "Free (BH,CL,...) 5.1¢/liter (PA) See 9823.xx.xx (S+)"
-    programs <- character(0)
-    all_matches <- str_extract_all(special, '\\(([^)]+)\\)')[[1]]
-    for (m in all_matches) {
-      codes_text <- gsub('[()]', '', m)
-      programs <- c(programs, trimws(unlist(strsplit(codes_text, ','))))
-    }
-
-    # Check for USMCA: "S" or "S+" in program codes
-    usmca_eligible <- any(programs %in% c('S', 'S+'))
-
-    tibble(
-      hts10 = hts10,
-      special_raw = special,
-      usmca_eligible = usmca_eligible,
-      is_8digit_line = is_8digit_line
-    )
-  })
+  products <- tibble(
+    hts10 = if_else(is_8digit_line, paste0(clean, '00'), clean)[is_product],
+    special_raw = special[is_product],
+    usmca_eligible = special_lists_usmca[match(special[is_product], distinct_special)],
+    is_8digit_line = is_8digit_line[is_product]
+  )
 
   # Post-pass: keep 8-digit rows only when they are leaves (no 10-digit
   # statistical children) — same rule as parse_products().
@@ -1570,7 +1549,7 @@ write_policy_inputs <- function(json_path, country_lookup,
   # products_raw.csv: the list-column ch99_refs is collapsed to a ';'-joined
   # string (the form load_data() str_split()s on), and columns are written in
   # the order the consumer expects.
-  products <- parse_products(json_path) %>%
+  products <- parse_products(json_path, hts_raw) %>%
     mutate(ch99_refs = map_chr(ch99_refs, ~ paste(.x, collapse = ';'))) %>%
     select(hts10, base_rate, base_rate_raw, ch99_refs, n_ch99_refs, description)
 
