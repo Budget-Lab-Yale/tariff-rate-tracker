@@ -256,6 +256,51 @@ hts_prefix <- function(hts10, digits) {
 }
 
 
+#' Read one text field from every HTS JSON item
+#'
+#' @param hts_raw Parsed HTS JSON (list of items)
+#' @param field Field name, e.g. 'general'
+#' @return Character vector, one element per item; '' where the field is absent
+hts_text_field <- function(hts_raw, field) {
+  vapply(hts_raw, function(item) item[[field]] %||% '', character(1))
+}
+
+
+#' Nearest preceding parent line in the HTS indent hierarchy
+#'
+#' Statistical suffixes carry empty rate fields and take their treatment from a
+#' parent legal line. Lines are visited in schedule order. A line with
+#' `is_source` TRUE becomes the current source at its indent level and clears
+#' every deeper level, so its own children cannot inherit from an earlier
+#' subtree. A line with `is_source` FALSE clears nothing: which lines count as
+#' sources is therefore the caller's decision, and it matters (see the
+#' base_rate note in parse_products()).
+#'
+#' @param indent Integer indent level per line
+#' @param is_source Logical per line: does this line carry its own value?
+#' @return Integer vector: position of the nearest source at a shallower indent,
+#'   NA where there is none
+nearest_parent_line <- function(indent, is_source) {
+  stopifnot(length(indent) == length(is_source), !anyNA(indent), !anyNA(is_source),
+            all(indent >= 0L))
+  parent <- rep(NA_integer_, length(indent))
+  source_at_level <- rep(NA_integer_, max(indent, 0L) + 1L)  # [indent + 1]
+  n_levels <- length(source_at_level)
+
+  for (line in seq_along(indent)) {
+    level <- indent[line] + 1L
+    if (is_source[line]) {
+      source_at_level[level] <- line
+      if (level < n_levels) source_at_level[(level + 1L):n_levels] <- NA_integer_
+    }
+    shallower <- level - 1L
+    while (shallower > 0L && is.na(source_at_level[shallower])) shallower <- shallower - 1L
+    if (shallower > 0L) parent[line] <- source_at_level[shallower]
+  }
+  parent
+}
+
+
 # =============================================================================
 # Footnote Parsing Functions
 # =============================================================================
