@@ -1188,6 +1188,33 @@ section_301_forced_labor:
                  '5520', '5590', '5650', '5700', '5820', '6021', '6141', '7140',
                  '7210', '7250', '7290', '7530', '7620', '7910']
 
+# --- Section 301 Nicaragua (signed law, baseline) -----------------------------
+# USTR Notice of Implementation of Action, 90 FR 60850 (FR Doc 2025-23892,
+# 2025-12-29): heading 9903.89.01 / U.S. note 29 (in the HTS since 2026_basic).
+# An additional duty on ALL products of Nicaragua except goods that originate
+# under CAFTA-DR, on top of every other duty. Note 29 has no §232 exclusion.
+#
+# The rate comes from the note 29(b) phase-in, keyed by the first day of each
+# step, not from the heading: the heading prints only the current step ("+ 0%"
+# through 2026), so a 2027 date built from a 2026 archive would read 0%.
+#
+# cafta_dr_claim_share: the exempt share of trade is the HS2 x country
+# preference share (mfn_exemption_shares.csv), as for the forced-labor textile
+# exemption. That share measures duty saved, so it says nothing about chapters
+# that enter free anyway. Coffee (09) and gold (71), $0.83B of $4.6B in 2024
+# imports, are ASSUMED to claim CAFTA-DR in full: both are wholly obtained goods
+# that qualify easily, and the duty now gives importers a reason to claim.
+# Statutory deviation U7.
+section_301_nicaragua:
+  country: '2190'
+  rate_schedule:
+    '2026-01-01': 0.00
+    '2027-01-01': 0.10
+    '2028-01-01': 0.15
+  cafta_dr_claim_share:
+    '09': 1.0
+    '71': 1.0
+
 # --- Section 301 Brazil (FINAL ACTION — signed law, baseline) -----------------
 # USTR Notice of Action, FR Doc 2026-14542 (published 2026-07-20, effective
 # 2026-07-22): 25% additional ad-valorem duty on ALL products of Brazil via new
@@ -1417,8 +1444,9 @@ series_horizon:
 # without this mint the carve-out would first appear at bnd_2026-08-22.
 # 2027-01-01 is the refined-copper §232 turn-on (section_232_annexes.annexes.
 # annex_refined_copper), and 2028-01-01 its step from 15% to 30%, past the
-# current horizon. Both are config-driven with no Ch99 offset; the adapter
-# reads the schedule as of the snapshot date.
+# current horizon. The Nicaragua §301 duty steps on the same two dates
+# (section_301_nicaragua). All are config-driven with no Ch99 offset; the
+# adapter reads each schedule as of the snapshot date.
 # 2027-02-09 is the drone §232 Annex III turn-on (PP 11055 clause 2: 25% on
 # parts for use in drones, heading 8807, not already in the Annex I tier):
 # config-driven (section_232_headings.drones.basket_tranche_2), no Ch99 offset

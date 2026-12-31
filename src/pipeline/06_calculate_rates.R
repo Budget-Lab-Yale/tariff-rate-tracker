@@ -1062,6 +1062,37 @@ apply_section301_forced_labor <- function(rates, specs, countries) {
   rates
 }
 
+# --- Step 6b-ni: Section 301 Nicaragua duty (baseline) ------------------------
+.s301_nicaragua_program <- function(specs) {
+  programs <- specs[['section_301']]$programs
+  programs[[match('s301_nicaragua', vapply(programs, `[[`, character(1), 'id'))]]
+}
+
+# Heading 9903.89.01 / U.S. note 29: a duty on every product of Nicaragua, on
+# top of all other duties including Section 232. Goods originating under
+# CAFTA-DR are exempt; step 6c takes that share off, so statutory_rate_301 keeps
+# the full rate.
+apply_section301_nicaragua <- function(rates, specs) {
+  program <- .s301_nicaragua_program(specs)
+  if (is.null(program)) return(rates)
+  rows <- rates$country %in% program$country_scope$include
+  rates$rate_301[rows] <- rates$rate_301[rows] + program$rate$default
+  message('  Section 301 Nicaragua: ', program$rate$default * 100, '% on ',
+          sum(rows), ' product-country pairs')
+  rates
+}
+
+# Share of each row's trade exempt from the Nicaragua duty as CAFTA-DR goods:
+# the HS2 x country preference share, or the configured assumption for chapters
+# where that share cannot be measured. 0 on every other country.
+nicaragua_cafta_dr_share <- function(hs2, country, exemption_share, specs) {
+  program <- .s301_nicaragua_program(specs)
+  if (is.null(program)) return(rep(0, length(hs2)))
+  assumed <- unname(program$settings$cafta_dr_claim_share[hs2])
+  if_else(country %in% program$country_scope$include,
+          coalesce(as.numeric(assumed), exemption_share), 0)
+}
+
 # --- Step 6b-br: Section 301 Brazil duties (baseline) -------------------------
 apply_section301_brazil <- function(rates, specs, products, countries) {
   # 6b-br. Apply Section 301 Brazil duties: 25% on ALL goods of Brazil (census
@@ -1626,9 +1657,9 @@ apply_section301 <- function(rates, specs, pp, ch99_data, products, countries, e
   #
   #     Scope note: This blanket step is intentionally limited to the China
   #     Section 301 product lists maintained in resources/s301_product_lists.csv.
-  #     It does not use 9903.89.xx, which belongs to the separate large civil
-  #     aircraft dispute with the EU/UK and is assumed suspended from 2021 onward
-  #     for the current series horizon.
+  #     Nicaragua's duty (9903.89.01) is added later, in step 6b-ni. The other
+  #     9903.89.xx headings belong to the large civil aircraft dispute with the
+  #     EU/UK, assumed suspended from 2021 onward for the current series horizon.
   programs <- specs[['section_301']]$programs
   names(programs) <- vapply(programs, function(p) p$id, character(1))
   apply_tier <- function(x, program_id, output_col, label) {
@@ -3655,6 +3686,9 @@ calculate_rates_for_revision <- function(
   # (and the rate_s338 statutory save / ch98 / value-basis handling) after 7d.
   rates <- apply_section338(rates, specs, products, countries)
 
+  # 6b-ni. Section 301 Nicaragua duty (see apply_section301_nicaragua).
+  rates <- apply_section301_nicaragua(rates, specs)
+
   # 6b-br. Section 301 Brazil duties (see apply_section301_brazil). Moved from
   # its historical pre-338 slot (the June content_split coding needed no §232
   # ordering) to here: the note-50(a)(vi) full-exclusion scope mask reads the
@@ -3795,7 +3829,10 @@ calculate_rates_for_revision <- function(
           s301fl_fta_exempt,
           rate_s301fl * (1 - exemption_share),
           rate_s301fl
-        )
+        ),
+        # Nicaragua §301: goods originating under CAFTA-DR are exempt (note 29(a)).
+        rate_301 = rate_301 *
+          (1 - nicaragua_cafta_dr_share(hs2, country, exemption_share, specs))
       ) %>%
       select(-hs2, -exemption_share)
 
@@ -4039,7 +4076,7 @@ calculate_rates_for_revision <- function(
           rate_ieepa_fent = rate_ieepa_fent * (1 - usmca_share),
           rate_s122 = rate_s122 * (1 - usmca_share),
           # A3 (Req 2): USMCA applies to BOTH 301 flavors. Zero-effect on baseline —
-          # 301 is China-only and China isn't CA/MX, so rate_301 is 0 on CA/MX rows
+          # 301 covers only China and Nicaragua, so rate_301 is 0 on CA/MX rows
           # (0 * (1 - share) = 0); rate_301_cs is all-zero until A2 classifies codes
           # in. A re-scope scenario (301 -> CA/MX) then receives USMCA preference.
           rate_301 = rate_301 * (1 - usmca_share),
@@ -4097,7 +4134,7 @@ calculate_rates_for_revision <- function(
             0, rate_s122
           ),
           # A3 (Req 2): USMCA on BOTH 301 flavors (binary fallback). Zero-effect on
-          # baseline (301 is China-only; China isn't CA/MX).
+          # baseline (301 covers only China and Nicaragua).
           rate_301 = if_else(
             country %in% c(CTY_CANADA, CTY_MEXICO) & usmca_eligible,
             0, rate_301

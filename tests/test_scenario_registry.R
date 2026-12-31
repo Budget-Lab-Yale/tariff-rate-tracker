@@ -228,17 +228,17 @@ expected_disables <- list(
   no_ieepa_recip = 'ieepa_reciprocal',
   # no_301 covers ALL §301 instruments: legacy China + the 2026-07-22 Brazil
   # baseline authority (which would otherwise leak into "remove Section 301").
-  no_301 = c('section_301', 'section_301_brazil'),
+  no_301 = c('section_301', 'section_301_nicaragua', 'section_301_brazil'),
   # no_s301 (dashboard "ex Section 301"): only the post-January-2025 §301 actions
   # (Brazil + forced labor); the legacy China lists stay in the baseline world.
-  no_s301 = c('section_301_brazil', 'section_301_forced_labor'),
+  no_s301 = c('section_301_nicaragua', 'section_301_brazil', 'section_301_forced_labor'),
   no_232 = 'section_232',
   no_s122 = 'section_122',
   # section_338 (2026-08-22 Canada +50%) and section_301_brazil (2026-07-22
   # Brazil 25%, FR 2026-14542) are baseline authorities added after the legacy
   # engine, so a "pre-2025 only" counterfactual must disable them too.
   pre_2025 = c('ieepa_reciprocal', 'ieepa_fentanyl', 'section_122', 'section_338',
-               'section_301_brazil')
+               'section_301_brazil', 'section_301_nicaragua')
 )
 
 for (nm in names(expected_disables)) {

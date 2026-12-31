@@ -1,7 +1,8 @@
 # Counterfactual: remove Section 301 inputs before the revision is calculated.
 # Covers rate_301 (legacy-additive column, China) AND section_301_brazil
 # (rate_s301br, BASELINE since the 2026-07-20 final action, FR 2026-14542 —
-# without it the Brazil 25% leaks in from 2026-07-22). rate_301_cs
+# without it the Brazil 25% leaks in from 2026-07-22) and section_301_nicaragua
+# (also in rate_301, 10% from 2027-01-01, 90 FR 60850). rate_301_cs
 # (content-split) is all-zero at baseline; add section_301_content_split here
 # if that separate flavor is ever activated and should also be removed.
-disabled_authorities: [section_301, section_301_brazil]
+disabled_authorities: [section_301, section_301_nicaragua, section_301_brazil]

@@ -1369,6 +1369,19 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
         stacking = list(class = 'content_split'))
     )
   )
+  # Nicaragua (heading 9903.89.01, U.S. note 29): one country, all products,
+  # carried in rate_301 like the China lists.
+  nicaragua <- pp$section_301_nicaragua
+  if (!is.null(nicaragua)) {
+    section_301$programs[[length(section_301$programs) + 1L]] <- authority_program(
+      id = 's301_nicaragua',
+      product_scope = list(include = 'all'),
+      country_scope = list(include = as.character(nicaragua$country)),
+      rate = list(default = scheduled_rate(nicaragua$rate_schedule, effective_date),
+                  rate_type = 'surcharge'),
+      stacking = list(class = 'additive'),
+      settings = list(cafta_dr_claim_share = unlist(nicaragua$cafta_dr_claim_share)))
+  }
 
   # --- section_201 — solar (to 2026-02-06) + quartz (from 2026-08-15) --------
   # Two safeguards, disjoint in time, sharing rate_section_201. The windows live

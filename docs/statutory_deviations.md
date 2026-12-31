@@ -47,6 +47,7 @@ accumulate into an unauditable model.
 | U4 | **Auto rebate / US assembly**: 232 auto rate reduced by rebate × `us_assembly_share`; USMCA vehicles content-scaled by `us_auto_content_share` 0.40. | proclamation mechanism, share estimated | `auto_rebate:` config | rough |
 | U5 | **UK 232 content test**: `uk_content_qualifying_share` = 1.0 (everyone passes the ≥95% melted-and-poured test). | none | `section_232_annexes:` | uncalibrated upper bound (SGEPT: 0.30) |
 | U6 | **Subdivision (r) auto-parts certification** (`certified_share`) and KORUS/Japan `fta_exempt_shares`. | DataWeb SPI signal noted in config | `auto_parts_subdivision_r:` | dormant (0.0) — known under-exemption |
+| U7 | **Nicaragua §301 CAFTA-DR exemption** (heading 9903.89.01, U.S. note 29: 10% from 2027-01-01, 15% from 2028-01-01, goods originating under CAFTA-DR exempt): rate × (1 − HS2 preference share). The share measures duty saved, so it is uninformative where goods enter free anyway; coffee (ch. 09) and gold (ch. 71) are assumed to claim CAFTA-DR in full. If neither claimed, the 10% duty would reach about $1.2B of 2024 imports instead of about $0.4B (+0.004 pp instead of +0.001 pp on the overall ETR). Chapters with no measured share pay in full. | `mfn_exemption_shares.csv`; `cafta_dr_claim_share` in config | `section_301_nicaragua:` config; 06 steps 6b-ni and 6c | shares calibrated on pre-duty claims; coffee and gold **assumed** — revisit with 2027 preference-claim data |
 
 ### Applicability scoping (applicability)
 
