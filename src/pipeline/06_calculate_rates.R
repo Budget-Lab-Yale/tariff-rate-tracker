@@ -3500,11 +3500,13 @@ calculate_rates_for_revision <- function(
       }
 
       # Annex III / I-C sunset: after sunset_date, temporary products move to I-B rate
+      # (%in%, not ==: s232_annex is NA on non-annex rows, and == would make
+      # their rate_232 NA.)
       sunset <- annex_cfg$annexes$annex_3$sunset_date
       if (!is.null(sunset) && as.Date(effective_date) > as.Date(sunset)) {
         rates <- rates %>%
           mutate(
-            rate_232 = if_else(s232_annex == 'annex_3',
+            rate_232 = if_else(s232_annex %in% 'annex_3',
                                 annex_cfg$annexes$annex_1b$rate, rate_232),
             s232_annex = if_else(s232_annex == 'annex_3', 'annex_1b', s232_annex)
           )
@@ -3514,7 +3516,7 @@ calculate_rates_for_revision <- function(
       if (!is.null(sunset_1c) && as.Date(effective_date) > as.Date(sunset_1c)) {
         rates <- rates %>%
           mutate(
-            rate_232 = if_else(s232_annex == 'annex_1c',
+            rate_232 = if_else(s232_annex %in% 'annex_1c',
                                 annex_cfg$annexes$annex_1b$rate, rate_232),
             s232_annex = if_else(s232_annex == 'annex_1c', 'annex_1b', s232_annex)
           )
