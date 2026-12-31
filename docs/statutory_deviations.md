@@ -55,7 +55,7 @@ accumulate into an unauditable model.
 |---|-----------|----------------|-------|--------|
 | P1 | **Auto-parts 8471 dual-use**: note 33(g) names bare 8471; applicability share scopes to vehicle-parts fraction (share=0 lines keep literal rate in `statutory_rate_232` only). | trade-composition judgment | `s232_auto_parts_applicability.csv` | rough |
 | P2 | **Semiconductor note 39 tech gate**: `qualifying_share` per HTS10 + `end_use_exemption_share`. | A§16 | `s232_semi_products.csv` + shares file | partially calibrated |
-| P3 | **Annex-era conditioned routes** (zero-metal-content carve-out 9903.82.01, Russia smelt expected-value share): aggregate-share knobs, dormant at 0. | A§18, A§4b | `section_232_annexes:` | dormant |
+| P3 | **Annex-era conditioned routes** (zero-metal-content carve-out 9903.82.01, Russia smelt expected-value share): aggregate-share knobs, dormant at 0. With these at 0, Canada and Mexico run above collections on non-copper annex lines (21% statutory vs 11% collected, July–October 2026); see issue #13. | A§18, A§4b | `section_232_annexes:` | dormant |
 
 ### Scope and source-of-truth choices
 

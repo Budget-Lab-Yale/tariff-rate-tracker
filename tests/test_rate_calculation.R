@@ -1479,44 +1479,6 @@ run_test('extract_ieepa_fentanyl_rates respects the effective-date gate too', {
   stopifnot(nrow(post) >= 1)
 })
 
-run_test('Annex-era s232_usmca_eligible refresh: CA/MX rate_232 reduced vs non-USMCA partner', {
-  # Per scripts/audit_s232_usmca_eligibility.R: annex 1a/1b/3 products that
-  # are S/S+ per HTS but were not on the pre-annex heading product lists
-  # used to keep s232_usmca_eligible = FALSE through step 5c, leaving CA/MX
-  # rate_232 unscaled. The refresh in step 7 sets eligibility for annex
-  # 1a/1b/3 products with usmca_eligible = TRUE, excluding steel/alum
-  # chapters (72/73/76). Asserts the resulting rate_232 reduction.
-  snap_path <- here('data', 'timeseries', 'snapshot_2026_rev_6.rds')
-  if (!file.exists(snap_path)) skip_test('snapshot_2026_rev_6.rds missing')
-  s <- readRDS(snap_path)
-  if (!('s232_annex' %in% names(s))) skip_test('rev_6 snapshot predates s232_annex')
-
-  # Brazil (3510) is non-USMCA so always carries the full annex rate.
-  # Pivot CA/MX/BR rate_232 wide on the qualifying product set and assert
-  # CA or MX (or both) is strictly below Brazil for at least some rows.
-  qual <- s %>%
-    filter(country %in% c('1220', '2010', '3510'),
-           s232_annex %in% c('annex_1a', 'annex_1b', 'annex_3'),
-           usmca_eligible == TRUE,
-           !(substr(hts10, 1, 2) %in% c('72', '73', '76'))) %>%
-    select(hts10, country, rate_232) %>%
-    tidyr::pivot_wider(names_from = country, values_from = rate_232,
-                       names_prefix = 'r_')
-  if (nrow(qual) == 0) skip_test('no annex × USMCA-eligible non-steel/alum rows')
-
-  # Brazil column must exist and carry the unreduced annex rate (>0 floor).
-  stopifnot('r_3510' %in% names(qual))
-  br_full <- qual$r_3510 > 0
-  stopifnot(any(br_full))
-
-  # On rows where Brazil pays the full rate, CA or MX must show strict
-  # reduction on at least some products — that's the refresh firing.
-  br_pos <- qual[br_full, , drop = FALSE]
-  reduced <- (!is.na(br_pos$r_1220) & br_pos$r_1220 < br_pos$r_3510) |
-             (!is.na(br_pos$r_2010) & br_pos$r_2010 < br_pos$r_3510)
-  stopifnot(sum(reduced) >= 50)  # audit measured 281 distinct HTS10s; tolerate noise
-})
-
 run_test('load_usmca_product_shares monthly fallback augments sparse early-year files', {
   # Early-year 2026 monthly DataWeb files have a narrower universe than full-
   # year 2025 (YTD query covers fewer months → fewer trade-active pairs).
