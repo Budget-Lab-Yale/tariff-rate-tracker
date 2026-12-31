@@ -819,6 +819,17 @@ apply_232_derivatives <- function(rates, products, specs, countries,
 # returns a small bag of locals consumed by the later USMCA step.
 # =============================================================================
 
+#' Share of each HTS10 line's trade that enters as civil aircraft (general note 6).
+#' Measured share -> mean of the measured lines in the HS2 chapter -> 1.
+#'
+#' @param hts10 Character vector of HTS10 codes
+#' @param utilization Named vector, hts10 -> measured share
+gn6_exempt_share <- function(hts10, utilization) {
+  hs2_mean <- vapply(split(unname(utilization), substr(names(utilization), 1, 2)),
+                     mean, numeric(1))
+  coalesce(unname(utilization[hts10]), unname(hs2_mean[substr(hts10, 1, 2)]), 1)
+}
+
 # --- Step 6b: Section 122 blanket tariff -------------------------------------
 apply_section122 <- function(rates, specs, pp, products, effective_date) {
   # 6b. Apply Section 122 blanket tariff (non-discriminatory, all countries)
@@ -874,19 +885,8 @@ apply_section122 <- function(rates, specs, pp, products, effective_date) {
     if (length(s122_gn6_hts8) > 0) {
       gn6_hts10_all <- products %>%
         filter(substr(hts10, 1, 8) %in% s122_gn6_hts8) %>% distinct(hts10)
-      hs2_mean <- if (length(s122_gn6_util) > 0) {
-        tibble(hts10 = names(s122_gn6_util), share = unname(s122_gn6_util)) %>%
-          mutate(hs2 = substr(hts10, 1, 2)) %>%
-          group_by(hs2) %>% summarise(hs2_share = mean(share), .groups = 'drop')
-      } else tibble(hs2 = character(0), hs2_share = numeric(0))
-      meas <- tibble(hts10 = names(s122_gn6_util), meas_share = unname(s122_gn6_util))
       gn6_share_tbl <- gn6_hts10_all %>%
-        left_join(meas, by = 'hts10') %>%
-        mutate(hs2 = substr(hts10, 1, 2)) %>%
-        left_join(hs2_mean, by = 'hs2') %>%
-        mutate(gn6_exempt_share = dplyr::coalesce(meas_share, hs2_share, 1),
-               gn6_factor = 1 - gn6_exempt_share) %>%
-        select(hts10, gn6_factor)
+        mutate(gn6_factor = 1 - gn6_exempt_share(hts10, s122_gn6_util))
     }
 
     # Set rate_s122 on existing rows: full rate, 0 on unconditional exempt,
@@ -3238,9 +3238,6 @@ calculate_rates_for_revision <- function(
     }
     all_heading_hts10 <- unique(all_heading_hts10)
   }
-  # Load derivative products once — used by apply_232_derivatives (step 5) and
-  # again by the annex classification fallback in step 5c. Previously each
-  # caller re-read and re-filtered the CSV on its own.
   deriv_products <- load_232_derivative_products(effective_date = effective_date)
 
   result <- apply_232_derivatives(rates, products, specs, countries,
@@ -3641,7 +3638,7 @@ calculate_rates_for_revision <- function(
   # CAVEAT (was previously mis-documented as "reads settled values"): a few LATER
   # §232 steps still mutate these mask columns — 6e/6f recompute annex_3/annex_1c
   # framework floors (can raise statutory_rate_232 from 0), 7c note-35 aircraft
-  # zeroing sets s232_annex to NA (but leaves statutory_rate_232 > 0), and the 7d
+  # scaling lowers rate_232 (but leaves s232_annex and statutory_rate_232), and the 7d
   # applicability shadow raises statutory_rate_232 from 0. This is currently
   # EXACT — no covered-list HTS8 is in the annex_3/annex_1c-framework, semi, or
   # 7d-shadow populations, and 7c leaves statutory_rate_232 positive — so the
@@ -4161,17 +4158,21 @@ calculate_rates_for_revision <- function(
 
   # 7c. Section 232 civil-aircraft exemptions.
   #     Note 35 civil-aircraft headings remove the metals-annex duties
-  #     (9903.82.02 and 9903.82.04-9903.82.19). Zeroing rate_232 here drops these
-  #     rows into the "without 232" branch of apply_stacking_rules() below, so only
-  #     the 232 metals duty is removed. Taiwan is gated on 9903.96.03 (note 35(c),
-  #     self-dating to rev_9+); floor-country aircraft lists (note 35(a)/(b),
+  #     (9903.82.02 and 9903.82.04-9903.82.19) from articles that meet general
+  #     note 6, i.e. are for use in civil aircraft. The lists name whole lines, so
+  #     the duty is scaled by the share that is NOT aircraft. The aircraft share
+  #     pays no other duty instead: it is also exempt from Section 122 and the
+  #     forced-labor Section 301. statutory_rate_232 keeps the full rate.
+  #     Taiwan is gated on 9903.96.03 (note 35(c), self-dating to rev_9+); floor-country aircraft lists (note 35(a)/(b),
   #     9903.96.01/.02 + 9903.02.x) are gated on their parsed ch99 codes being
-  #     present. The annex_232_mask gate ensures the exemption only removes a
+  #     present. The annex_232_mask gate ensures the exemption only lowers a
   #     rate_232 that came from the metals annex (9903.82.xx) — never one written
   #     by a non-metals 232 program (wood 9903.76, auto parts 9903.94, MHD 9903.74).
   aircraft_cfg <- pp$section_232_aircraft_exemption
   if (!is.null(aircraft_cfg) && isTRUE(aircraft_cfg$enabled)) {
-    annex_232_mask <- if ('s232_annex' %in% names(rates)) !is.na(rates$s232_annex) else FALSE
+    annex_232_mask <- if ('s232_annex' %in% names(rates)) {
+      !is.na(rates$s232_annex) & !coalesce(rates$heading_program, FALSE)
+    } else FALSE
     aircraft_exemptions <- tibble(country = character(), hts8 = character())
     if ('9903.96.03' %in% ch99_data$ch99_code) {
       aircraft_exemptions <- bind_rows(
@@ -4196,10 +4197,10 @@ calculate_rates_for_revision <- function(
       rates$rate_232 > 0 & annex_232_mask
     n_air <- sum(air_mask)
     if (n_air > 0) {
-      rates$rate_232[air_mask] <- 0
-      if ('s232_annex' %in% names(rates)) rates$s232_annex[air_mask] <- NA_character_
-      message('  Civil-aircraft 232 exemption (note 35): zeroed Section 232 on ',
-              n_air, ' product-country rows')
+      rates$rate_232[air_mask] <- rates$rate_232[air_mask] * (1 - gn6_exempt_share(
+        rates$hts10[air_mask], specs[['section_232']]$annex$aircraft_utilization))
+      message('  Civil-aircraft 232 exemption (note 35): scaled Section 232 on ',
+              n_air, ' product-country rows by the non-aircraft share')
     }
   }
 

@@ -1399,17 +1399,14 @@ run_test('UK annex deal applies correctly', {
 })
 
 run_test('Russia annex exporter-country surcharge applies to aluminum only', {
-  # 3004909244 = FR 2025-15819 derivative line (aluminum+steel) with NO annex-map
-  # row -> classifies annex_1b via the derivative inference arm. The previous
-  # fixture (2106909971) only reached annex_1b through the pre-585ce25
-  # HS8-truncation over-inclusion; the FR lists nothing but .9993/.9994/.9998
-  # under 21069099, so it now correctly classifies NA.
+  # 8302200000 (castors) = aluminum derivative line on Annex I-B; it was on the
+  # pre-annex derivative list too, which is where the surcharge reads its metal.
   # Russia (4621) is a column-2 origin (GN 3(b) / PL 117-110), so the product
   # fixture must carry the parsed column-2 columns — apply_column_2_rates()
   # fails loud otherwise rather than silently pricing it at column 1. Germany
   # (4280) is the NTR control. See docs/assumptions.md §20.
   products <- tibble(
-    hts10 = c('7601100000', '3004909244', '7208100000'),
+    hts10 = c('7601100000', '8302200000', '7208100000'),
     base_rate = c(0.00, 0.05, 0.00),
     col2_rate = c(0.25, 0.35, 0.20),
     col2_rate_type = 'ad_valorem',
@@ -1452,17 +1449,17 @@ run_test('Russia annex exporter-country surcharge applies to aluminum only', {
   de_rows <- rates %>% filter(country == '4280')
   stopifnot(all(ru_rows$base_rate_source == 'col2_other'))
   stopifnot(all(de_rows$base_rate_source == 'col1_general'))
-  stopifnot(abs(ru_rows$base_rate[ru_rows$hts10 == '3004909244'] - 0.35) < 1e-8)
+  stopifnot(abs(ru_rows$base_rate[ru_rows$hts10 == '8302200000'] - 0.35) < 1e-8)
   stopifnot(all(abs(ru_rows$base_rate - ru_rows$statutory_base_rate) < 1e-12))
 
   stopifnot(rates$s232_annex[rates$hts10 == '7601100000' & rates$country == '4621'] == 'annex_1a')
   stopifnot(abs(rates$rate_232[rates$hts10 == '7601100000' & rates$country == '4621'] - 2.0) < 1e-8)
 
-  stopifnot(rates$s232_annex[rates$hts10 == '3004909244' & rates$country == '4621'] == 'annex_1b')
-  stopifnot(abs(rates$rate_232[rates$hts10 == '3004909244' & rates$country == '4621'] - 2.0) < 1e-8)
+  stopifnot(rates$s232_annex[rates$hts10 == '8302200000' & rates$country == '4621'] == 'annex_1b')
+  stopifnot(abs(rates$rate_232[rates$hts10 == '8302200000' & rates$country == '4621'] - 2.0) < 1e-8)
 
   stopifnot(abs(rates$rate_232[rates$hts10 == '7601100000' & rates$country == '4280'] - 0.50) < 1e-8)
-  stopifnot(abs(rates$rate_232[rates$hts10 == '3004909244' & rates$country == '4280'] - 0.25) < 1e-8)
+  stopifnot(abs(rates$rate_232[rates$hts10 == '8302200000' & rates$country == '4280'] - 0.25) < 1e-8)
 
   stopifnot(rates$s232_annex[rates$hts10 == '7208100000' & rates$country == '4621'] == 'annex_1a')
   stopifnot(abs(rates$rate_232[rates$hts10 == '7208100000' & rates$country == '4621'] - 0.50) < 1e-8)

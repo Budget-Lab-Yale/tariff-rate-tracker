@@ -787,9 +787,9 @@ auto_rebate:
 # --- Section 232 civil-aircraft exemption (U.S. note 35) ---
 # Note 35(c) / heading 9903.96.03 exempts Taiwan civil-aircraft components from the
 # Section 232 metals annex (the additional duties of 9903.82.02 and 9903.82.04-9903.82.19),
-# effective with 2026 HTS rev_9 (2026-05-28). Applied in 06_calculate_rates.R: rate_232 -> 0
-# for the listed products of Taiwan, dropping them into the "without 232" stacking branch so
-# the IEEPA reciprocal applies on full value (only the 232 metals duty is removed). Gated on
+# effective with 2026 HTS rev_9 (2026-05-28). Only goods for use in civil aircraft qualify, so
+# 06_calculate_rates.R scales rate_232 on the listed lines by the non-aircraft share of each
+# line's trade (resources/s122_aircraft_utilization.csv). Gated on
 # heading 9903.96.03 being present in the revision's Ch99 data, so it self-dates to rev_9+.
 # Parallel civil-aircraft product lists that were already parsed as floor exemptions
 # are also applied as Section 232 metals-annex carve-outs in 06_calculate_rates.R.
