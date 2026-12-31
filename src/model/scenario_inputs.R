@@ -7,8 +7,8 @@
 
 SCENARIO_INPUT_AUTHORITIES <- c(
   'section_232', 'section_301', 'section_301_content_split',
-  'section_301_brazil', 'section_301_forced_labor', 'section_338',
-  'ieepa_reciprocal', 'ieepa_fentanyl', 'section_122', 'other'
+  'section_301_nicaragua', 'section_301_brazil', 'section_301_forced_labor',
+  'section_338', 'ieepa_reciprocal', 'ieepa_fentanyl', 'section_122', 'other'
 )
 
 #' Apply counterfactual authority removals to one revision's parsed inputs.
@@ -101,6 +101,10 @@ apply_counterfactual_inputs <- function(ch99_data, ieepa_rates = NULL,
     # ch99_data via classify_authority above; the authority itself is built
     # from this config block, so remove it too.
     policy_params$section_338 <- NULL
+  }
+  if ('section_301_nicaragua' %in% disabled) {
+    # Config-driven; its heading 9903.89.01 is classified section_301.
+    policy_params$section_301_nicaragua <- NULL
   }
   if ('section_301_brazil' %in% disabled) {
     # Charging/exemption headings (9903.05.01-.09, codified by 2026 HTS rev_12)

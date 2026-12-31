@@ -155,6 +155,9 @@ if (have_ch99) {
   expected <- c('2025-03-12', '2025-06-01', '2025-09-01', '2025-11-14',
                 '2026-02-20', '2026-04-01', '2026-07-22',
                 '2026-07-31',
+                # Refined-copper §232 turn-on (15%); its 2028-01-01 step to 30%.
+                if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-01')) '2027-01-01',
+                if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-10')) '2027-01-10',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                 # Start date of the ec301_* scenarios; no rate change in actual.

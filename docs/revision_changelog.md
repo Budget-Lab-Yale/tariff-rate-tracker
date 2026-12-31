@@ -261,7 +261,7 @@ No Chapter 99 changes.
 - Added: 9903.02.84-86 (Switzerland exemptions: PTAAP, aircraft, pharma)
 - Added: 9903.02.87-88 (Liechtenstein passthrough + 15% floor)
 - Added: 9903.02.89-91 (Liechtenstein exemptions)
-- Added: 9903.89.01 (legacy aircraft-dispute Section 301 code, rate = 0%)
+- Added: 9903.89.01 (Nicaragua Section 301, U.S. note 29, 90 FR 60850: 0% in 2026, 10% from 2027-01-01, 15% from 2028-01-01)
 - Suspended: 9903.01.63 (China +34%, re-confirmed suspended)
 
 ### `2026_rev_1` — 2026-01-16: Semiconductor Tariffs

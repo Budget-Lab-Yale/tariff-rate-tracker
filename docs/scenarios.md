@@ -66,11 +66,11 @@ A counterfactual overlay sets one key:
 
 ```yaml
 # config/scenarios/no_301/overlay.yaml
-disabled_authorities: [section_301, section_301_brazil]
+disabled_authorities: [section_301, section_301_nicaragua, section_301_brazil]
 ```
 
 Supported names are section_232, section_301, section_301_content_split,
-section_301_brazil, section_338, ieepa_reciprocal, ieepa_fentanyl, section_122,
+section_301_nicaragua, section_301_brazil, section_338, ieepa_reciprocal, ieepa_fentanyl, section_122,
 and other. The shared revision builder calls `apply_counterfactual_inputs()`
 after parsing the source data and before building authority specs or
 calculating rates. It removes the disabled authority's Chapter 99 rows, any
@@ -85,8 +85,8 @@ also fails unless this input step has run, preventing accidental use of the old
 late-column-edit behavior. The key is absent in baseline, so baseline inputs are
 unchanged.
 
-`no_301` removes ALL §301 instruments: the legacy China columns and the
-2026-07-22 Brazil baseline authority (which would otherwise leak in from its
+`no_301` removes ALL §301 instruments: the legacy China columns, the Nicaragua
+duty (10% from 2027-01-01, also in `rate_301`) and the 2026-07-22 Brazil baseline authority (which would otherwise leak in from its
 turn-on date).
 
 Baseline authorities that turn on mid-series must be listed explicitly in any

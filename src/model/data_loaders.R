@@ -732,7 +732,8 @@ load_annex_products <- function(effective_date = NULL,
 #' for the metal chapters (every note-16(c) article/derivative heading is in
 #' it, source us_note_16), so a chapter-72/73/74/76 product the CSV does not
 #' match is OUT of §232 scope — pig iron (7201), ferroalloys (7202), scrap
-#' (7204/7602), refined copper cathodes (7402/7403). The former
+#' (7204/7602), unrefined copper (7402). Refined copper (7403) was out of scope
+#' until 2027-01-01, when the CSV's dated refined_copper rows begin. The former
 #' `annex_1a_chapters` inference arm charged all of those 50% (verified in
 #' vintage 2026-06-11-17: 7204 and 7403 annex_1a at 0.499 mean rate), the
 #' annex-era continuation of the pre-annex blanket-chapter over-application

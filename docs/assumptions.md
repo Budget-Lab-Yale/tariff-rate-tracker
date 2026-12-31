@@ -164,7 +164,7 @@ The broader clause (8) rule is not fully modeled: the proclamation also covers n
 1. USITC "China Tariffs" reference document (~10,400 codes)
 2. Chapter 99 PDF US Notes 20/31, scraped via `tools/scrape_us_notes.R`
 
-**Scope note:** `9903.89.xx` is not used in the China Section 301 blanket-product logic. Those provisions belong to the separate large civil aircraft dispute with the EU/UK and are assumed suspended from 2021 onward for the current series horizon. If the repo is extended backward to cover the live aircraft-dispute period, those lines should be modeled as a separate Section 301 branch rather than as China-list exclusions.
+**Scope note:** `9903.89.xx` is not used in the China Section 301 blanket-product logic. Heading `9903.89.01` is the Nicaragua duty (U.S. note 29), modeled separately (`section_301_nicaragua`). The other provisions belong to the separate large civil aircraft dispute with the EU/UK and are assumed suspended from 2021 onward for the current series horizon. If the repo is extended backward to cover the live aircraft-dispute period, those lines should be modeled as a separate Section 301 branch rather than as China-list exclusions.
 
 **Implementation:** `resources/s301_product_lists.csv`, `config/policy_params.yaml` (SECTION_301_RATES), `src/pipeline/06_calculate_rates.R`.
 
