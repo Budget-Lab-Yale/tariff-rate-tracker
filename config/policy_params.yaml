@@ -501,6 +501,19 @@ section_232_annexes:
         countries: ['1220', '2010']  # Canada, Mexico
         target_total: 0.15
         us_content_exempt_cap: 0.40  # statutory cap in Annex IV / U.S. note 16(j)
+    # Refined copper (proclamation of 2026-12-30, "Further Strengthening Actions
+    # Taken to Adjust Imports of Copper"): heading 9903.82.27, on top of the
+    # column-1 duty and every other duty, on seven HTS-8 lines of heading 7403.
+    # Every origin pays the same rate: the annex gives no UK, trade-partner or
+    # USMCA relief. The duty is on FULL value, so this is an annex tier and not
+    # a section_232_headings program (any heading program whose name contains
+    # "copper" is scaled by copper content). Keyed by the first day each rate
+    # applies. Not yet in any HTS archive: check against the 2027 Basic Edition.
+    annex_refined_copper:
+      label: 'Refined copper and copper alloys, unwrought'
+      rate_schedule:
+        '2027-01-01': 0.15
+        '2028-01-01': 0.30
     annex_2:
       label: 'Removed from scope'
       rate: 0.0
@@ -1402,6 +1415,10 @@ series_horizon:
 # Part B): config-driven, no Ch99 offset; the adapter's date-gate populates
 # patented_pharma_hts10 as-of that date, so an empty-ops mint materializes it —
 # without this mint the carve-out would first appear at bnd_2026-08-22.
+# 2027-01-01 is the refined-copper §232 turn-on (section_232_annexes.annexes.
+# annex_refined_copper), and 2028-01-01 its step from 15% to 30%, past the
+# current horizon. Both are config-driven with no Ch99 offset; the adapter
+# reads the schedule as of the snapshot date.
 # 2027-02-09 is the drone §232 Annex III turn-on (PP 11055 clause 2: 25% on
 # parts for use in drones, heading 8807, not already in the Annex I tier):
 # config-driven (section_232_headings.drones.basket_tranche_2), no Ch99 offset
@@ -1411,7 +1428,7 @@ series_horizon:
 # proposed excess-capacity Section 301 duties and the Brazil modification (the
 # ec301_* scenarios), and Tariff-Model's reference date for them, so every
 # series, ACTUAL included, gets a snapshot that starts on that date.
-boundary_overrides: ['2026-06-08', '2026-07-22', '2026-07-24', '2026-07-31', '2026-08-22', '2026-09-29', '2026-12-04', '2027-02-09', '2027-04-01']
+boundary_overrides: ['2026-06-08', '2026-07-22', '2026-07-24', '2026-07-31', '2026-08-22', '2026-09-29', '2026-12-04', '2027-01-01', '2027-02-09', '2027-04-01', '2028-01-01']
 
 # --- Validation thresholds ---
 validation_thresholds:

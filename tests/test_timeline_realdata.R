@@ -90,11 +90,14 @@ if (have_ch99) {
   #   2026-04-01 Swiss framework expiry
   #   2026-07-22 Brazil §301 turn-on      (boundary_overrides)
   #   2026-07-31 patented-pharma exclusion (boundary_overrides)
+  #   2027-01-01 refined-copper §232       (boundary_overrides; within horizon)
   #   2027-02-09 drone §232 Annex III      (boundary_overrides; within horizon)
   #   2027-04-01 start date of the ec301_* scenarios (boundary_overrides; no
   #              rate change in actual)
   config_derived <- c('2025-03-12', '2025-11-14', '2026-02-20', '2026-04-01',
                       '2026-07-22', '2026-07-31',
+                      if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-01')) '2027-01-01',
+                      if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-04-01')) '2027-04-01')
 

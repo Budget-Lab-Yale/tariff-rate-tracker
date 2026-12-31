@@ -22,6 +22,22 @@ if (!exists('read_csv_cached', mode = 'function')) {
   source(here::here('src', 'core', 'csv_cache.R'))
 }
 
+#' Rate in force on a date, from a schedule keyed by the first day of each step.
+#'
+#' @param schedule Named list or vector: names = 'YYYY-MM-DD', values = rates
+#' @param effective_date Snapshot date
+#' @return The latest step already in force, or 0 before the first step
+scheduled_rate <- function(schedule, effective_date) {
+  starts <- as.Date(names(schedule))
+  rates  <- as.numeric(unlist(schedule))
+  if (length(rates) == 0 || length(starts) != length(rates) ||
+      anyNA(starts) || anyNA(rates))
+    stop('scheduled_rate: schedule must be a non-empty set of date: rate pairs')
+  live <- starts <= as.Date(effective_date)
+  if (!any(live)) return(0)
+  rates[live][which.max(starts[live])]
+}
+
 # ---- Section 301: resolve both blanket tiers into programs ------------------
 #
 # The Section 301 ADDITIVE rate (hts8 -> rate) was recomputed inside the
@@ -1053,8 +1069,9 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
     # a coherent `annex` structure on the AUTHORITY: the regime spans the metal
     # programs and the flat rate is metal-agnostic, so it is an authority-level
     # overlay, not one program's rate layer.
-    #   $tier       hts10 -> annex_1a/1b/2/3   (the s232_annex tag column)
-    #   $flat_rate  hts10 -> 0.50/0.25/0       (tiers 1a/1b/2; tier 3 is a base floor)
+    #   $tier       hts10 -> annex_1a/1b/2/3/refined_copper (the s232_annex tag column)
+    #   $flat_rate  hts10 -> 0.50/0.25/0       (tiers 1a/1b/2; tier 3 is a base floor;
+    #               refined copper reads its dated rate_schedule)
     #   $floor_rate annex_3 floor scalar       (calc applies pmax(0, floor - base))
     # Date-gated to the annex era; fail-closed on an empty prefix map (mirrors the
     # calc's old guard). UK/Russia deals + sunset stay calc-side (Slices 2b/2c).
@@ -1070,7 +1087,7 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       }
       # No chapter-based annex_1a inference: the annex CSV enumerates the full
       # note-16(c) metal-chapter scope, so unmatched chapter-72/73/74/76 lines
-      # (pig iron, ferroalloys, scrap, copper cathodes) are OUT of scope, not
+      # (pig iron, ferroalloys, scrap) are OUT of scope, not
       # annex_1a. See classify_s232_annex().
       deriv  <- load_232_derivative_products(effective_date = effective_date)
       hts    <- as.character(products$hts10)
@@ -1079,6 +1096,10 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
                   annex_1b = as.numeric(annex_cfg$annexes$annex_1b$rate),
                   annex_1c = as.numeric(annex_cfg$annexes$annex_1c$rate),
                   annex_2  = as.numeric(annex_cfg$annexes$annex_2$rate %||% 0))
+      if ('annex_refined_copper' %in% tier) {
+        flat <- c(flat, annex_refined_copper = scheduled_rate(
+          annex_cfg$annexes$annex_refined_copper$rate_schedule, effective_date))
+      }
       flat_rate <- unname(flat[tier])                       # NA for annex_3 / unclassified
       keept <- !is.na(tier)      & !duplicated(hts)
       keepf <- !is.na(flat_rate) & !duplicated(hts)

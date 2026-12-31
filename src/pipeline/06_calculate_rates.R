@@ -939,7 +939,8 @@ apply_section122 <- function(rates, specs, pp, products, effective_date) {
 # since note 52(f)(1) lists metal articles regardless of what else applies.
 # See docs/internal/polysilicon_note52f_mask_2026-08-10.md.
 .s232_in_scope <- function(rates) {
-  ANNEX_IN_SCOPE <- c('annex_1a', 'annex_1b', 'annex_1c', 'annex_3')
+  ANNEX_IN_SCOPE <- c('annex_1a', 'annex_1b', 'annex_1c', 'annex_3',
+                      'annex_refined_copper')
   stat232 <- if ('statutory_rate_232' %in% names(rates)) {
     coalesce(rates$statutory_rate_232, 0)
   } else coalesce(rates$rate_232, 0)
