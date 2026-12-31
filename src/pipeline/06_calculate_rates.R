@@ -958,6 +958,20 @@ apply_section122 <- function(rates, specs, pp, products, effective_date) {
   (stat232 - nondisp_rate) > 0 | annex232 | (headprog & !nondisp)
 }
 
+# Annex III goods pay a fixed total: column-1 duty plus the metals duty equals the
+# floor rate (U.S. note 16(f)). USMCA lowers the column-1 duty but not that total,
+# so the metals duty rises by the same amount. Runs right after the USMCA step;
+# the statutory column keeps the pre-USMCA rate. Rows priced by another Section
+# 232 program (auto parts) are left alone.
+restore_annex_3_total <- function(rates, annex_cfg, usmca_countries) {
+  if (is.null(annex_cfg) || !'s232_annex' %in% names(rates)) return(rates)
+  rows <- rates$s232_annex %in% 'annex_3' & rates$country %in% usmca_countries &
+    !coalesce(rates$heading_program, FALSE)
+  rates$rate_232[rows] <- apply_rate_semantics(
+    annex_cfg$annexes$annex_3$floor_rate, 'floor_post_mfn', rates$base_rate[rows])
+  rates
+}
+
 # --- Step 6b-fl: Section 301 forced-labor duties (baseline) ------------------
 apply_section301_forced_labor <- function(rates, specs, countries) {
   # Final action, effective 2026-07-24. Flat 10%/12.5% origins and 10%/12.5%
@@ -3974,26 +3988,10 @@ calculate_rates_for_revision <- function(
       ) %>%
       mutate(usmca_eligible = coalesce(usmca_eligible, FALSE))
 
-    # Refresh s232_usmca_eligible for annex-classified products (April 2026
-    # proclamation). Step 4 set this flag from the pre-annex heading configs
-    # (autos_passenger, autos_light_trucks, mhd_vehicles, auto_parts,
-    # mhd_parts). Step 5c's annex restructuring pulls in additional products
-    # outside those headings — without this refresh, an annex_1b product
-    # that's S/S+ in the HTS special field but absent from the pre-annex
-    # heading lists keeps s232_usmca_eligible = FALSE and gets the full
-    # annex rate from CA/MX. Steel/aluminum chapters (72/73/76) are excluded
-    # by design — they have no legal USMCA carve-out at any point. annex_2
-    # zeros rate_232 entirely so eligibility is moot there.
-    if ('s232_annex' %in% names(rates)) {
-      rates <- rates %>%
-        mutate(s232_usmca_eligible = if_else(
-          coalesce(s232_annex %in% c('annex_1a', 'annex_1b', 'annex_3'), FALSE) &
-            coalesce(usmca_eligible, FALSE) &
-            !(substr(hts10, 1, 2) %in% c(STEEL_CHAPTERS, ALUM_CHAPTERS)),
-          TRUE,
-          coalesce(s232_usmca_eligible, FALSE)
-        ))
-    }
+    # The metals annex duties get no USMCA relief: U.S. note 16(b) collects them
+    # "in addition to any special rate of duty". So s232_usmca_eligible stays as
+    # step 4 set it, from the heading programs that do exempt USMCA goods (autos,
+    # trucks and their parts); Annex I-C has its own content rule below.
 
     if (!is.null(usmca_product_shares) && nrow(usmca_product_shares) > 0) {
       # Census SPI shares: apply to all CA/MX products.
@@ -4130,6 +4128,8 @@ calculate_rates_for_revision <- function(
   } else {
     rates <- rates %>% mutate(usmca_eligible = FALSE)
   }
+
+  rates <- restore_annex_3_total(rates, annex_cfg, c(CTY_CANADA, CTY_MEXICO))
 
   # Clean up intermediate flag
   rates$s232_usmca_eligible <- NULL
