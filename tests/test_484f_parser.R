@@ -199,6 +199,25 @@ run_test('supplement (Deleted header): "will not be renumbered" line adds no edg
 })
 
 # =============================================================================
+message('\n=== supplement: "Established (renumbered as: )" header (Jan-2027) ===')
+
+# The Jan-2027 essential-oils table words its new-code column differently. Missing
+# it left 15 discontinued codes of 3301.29.51 without a successor.
+suppest <- parse_reconcile('supplement_established_renumbered_hts.txt')
+
+run_test('supplement (Established header): all 15 renumberings parsed', {
+  t <- suppest$transfers
+  ren <- t %>% filter(old_hts10 != '3301295150')
+  stopifnot(nrow(ren) == 15, all(ren$change_type == 'rename'),
+            all(ren$effective_date == '2027-01-01'),
+            has_edge(t, '3301295116', '3301295122'),
+            has_edge(t, '3301295143', '3301295180'))
+})
+run_test('supplement (Established header): the standard split of 5150 is kept', {
+  stopifnot(sum(suppest$transfers$old_hts10 == '3301295150') == 7)
+})
+
+# =============================================================================
 message('\n=== all five verbs, leading whitespace, paren-spacing ===')
 
 verbs <- parse_reconcile('verb_variants_hts.txt')
@@ -392,11 +411,11 @@ run_test('committed hts10_484f_overrides.csv loads with the seeded Jan-2026 typo
                   'ovr_2026-01_9401999070_self_to_9401999085') %in% ov$override_id),
             all(ov$source_doc == '484f_2026-01.pdf'))
 })
-run_test('committed source_manifest.csv is readable with all five docs present', {
+run_test('committed source_manifest.csv is readable with all six docs present', {
   m <- readr::read_csv(here('data', '484f', 'source_manifest.csv'),
                        col_types = readr::cols(.default = readr::col_character()))
-  stopifnot(nrow(m) == 5,
-            sum(m$status == 'present') == 5,
+  stopifnot(nrow(m) == 6,
+            sum(m$status == 'present') == 6,
             all(nchar(m$sha256) == 64))
 })
 

@@ -1,0 +1,42 @@
+HTS History – Essential Oils
+
+HTS Code                   Action                                                           Effective Date
+3301.29.5104               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5108               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5114               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5120               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5130               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5145               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+3301.29.5150               Deleted (transferred to 3301.29.5104, 3301.29.5108,              2027/01/01
+                           3301.29.5114, 3301.29.5120, 3301.29.5130, 3301.29.5145
+                           and 3301.29.5185).
+3301.29.5185               Established (transferred from 3301.29.5150 (pt.)).               2027/01/01
+
+
+
+
+                                                          14
+** Due to spacing limitations under subheading 3301.29.51, several existing statistical reporting
+numbers had to be renumbered, in addition to the newly approved statistical reporting numbers for
+essential oils, illustrated in the table above. The correlation table detailing the renumbered provisions is
+included below**
+
+ Deleted Number                          Article Description                Established (renumbered as: )
+ 3301.29.5116                            Of geranium                        3301.29.5122
+ 3301.29.5117                            Of jasmine                         3301.29.5123
+ 3301.29.5118                            Of lavender or lavandin            3301.29.5124
+ 3301.29.5119                            Of Lemongrass                      3301.29.5126
+ 3301.29.5121                            Of linaloe or bois de rose         3301.29.5127
+ 3301.29.5125                            Of nutmeg                          3301.29.5131
+ 3301.29.5128                            Of onion                           3301.29.5132
+ 3301.29.5129                            Of patchouli                       3301.29.5134
+ 3301.29.5133                            Of petitgrain                      3301.29.5136
+ 3301.29.5135                            Of rose (attar of roses)           3301.29.5138
+ 3301.29.5137                            Of rosemary                        3301.29.5140
+ 3301.29.5139                            Of sandalwood                      3301.29.5155
+ 3301.29.5141                            Of sassafras including Ocotea      3301.29.5165
+                                         cymbarum
+ 3301.29.5142                            Of vetiver                         3301.29.5175
+ 3301.29.5143                            Of ylang ylang or cananga          3301.29.5180
+
+

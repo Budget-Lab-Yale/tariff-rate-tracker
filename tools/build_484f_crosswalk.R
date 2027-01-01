@@ -95,7 +95,9 @@ SCHED_B_HEADING_RE <-
 # Article Description, Renumbered As:). The old-code column is labeled
 # "Discontinued Number" in the Jan-2026 pharmaceutical supplement and "Deleted
 # Number" in the Jul-2026 one — both introduce the same old->new renumbering grid.
-SUPPLEMENT_HEADER_RE <- '(Discontinued|Deleted) Number.*Renumbered As'
+# The Jan-2027 essential-oils table heads its new-code column "Established
+# (renumbered as: )".
+SUPPLEMENT_HEADER_RE <- '(Discontinued|Deleted) Number.*[Rr]enumbered [Aa]s'
 
 # A numbered product-section header, e.g. "10.    HTS 3004.90.92  Supplement ...".
 # Clears supplement state.
