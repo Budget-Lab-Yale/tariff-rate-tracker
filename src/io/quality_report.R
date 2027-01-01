@@ -840,7 +840,8 @@ run_quality_report <- function(
   # 7. Summary metadata
   report <- list(
     run_time = Sys.time(),
-    timeseries_path = if (!is.null(snapshot_dir)) snapshot_dir else timeseries_path,
+    # Folder or file name only: this report ships in the public release zip.
+    timeseries_path = basename(if (!is.null(snapshot_dir)) snapshot_dir else timeseries_path),
     n_rows = inputs$n_rows,
     n_revisions = inputs$n_revisions,
     n_missing_columns = sum(!schema$present),

@@ -82,13 +82,9 @@ Rscript src/pipeline/00_build_timeseries.R --full --core-only
 
 That sequence builds the core series without requiring private benchmark data or optional weighting inputs.
 
-To publish a build's outputs to the repo (off by default):
-
-- **`--publish-git`** writes a curated subset of outputs to [`release/`](release/) inside the repo, with publication-date suffixes (e.g. `daily_overall_2026-05-21.csv`). Only the latest publication's files are on disk; history is browsable via `git log -- release/`. Public — for downstream consumers reading from GitHub.
-
-```bash
-Rscript src/pipeline/00_build_timeseries.R --full --core-only --publish-git
-```
+Built data are published as [GitHub Releases](https://github.com/Budget-Lab-Yale/tariff-rate-tracker/releases/latest):
+one zip per release holding the daily rate series, the full rate snapshots and a
+manifest. See [docs/build.md](docs/build.md#github-release-public-download).
 
 Publishing to the Budget Lab's internal shared model-data tree is handled by the
 config-driven array flow (`scripts/submit_build_array.sh`), which writes a dated
