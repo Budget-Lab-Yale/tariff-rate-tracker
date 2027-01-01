@@ -382,7 +382,7 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
 }
 
 # Per-HTS10 GN6 civil-aircraft exempt share for the (aa)(iv) lines (2026-07-08
-# fix). Measured by realized-rate classification (IMDB, ex-USMCA, no 232/301);
+# fix), also used for the note-35 aircraft exemption from the §232 metals annex. Measured by realized-rate classification (IMDB, ex-USMCA, no 232/301);
 # built by scripts/build_s122_exempt_conditions.R from the audit measurement
 # (docs/s122_aircraft_exemption_audit.md). Returns a named numeric vector
 # (hts10 -> exempt_share); empty if the file is absent (calc then falls back to
@@ -1091,7 +1091,8 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       # annex_1a. See classify_s232_annex().
       deriv  <- load_232_derivative_products(effective_date = effective_date)
       hts    <- as.character(products$hts10)
-      tier   <- classify_s232_annex(hts, annex_map, deriv)
+      transfers <- load_hts10_transfers()
+      tier   <- classify_s232_annex(hts, annex_map, transfers)
       flat   <- c(annex_1a = as.numeric(annex_cfg$annexes$annex_1a$rate),
                   annex_1b = as.numeric(annex_cfg$annexes$annex_1b$rate),
                   annex_1c = as.numeric(annex_cfg$annexes$annex_1c$rate),
@@ -1125,7 +1126,7 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       uk_code <- cc$CTY_UK %||% '4120'
       uk_q <- suppressWarnings(as.numeric(annex_cfg$uk_content_qualifying_share %||% 1.0))
       if (length(uk_q) != 1L || !is.finite(uk_q)) uk_q <- 1.0
-      mtype <- classify_s232_metal_type(hts, annex_map, deriv)
+      mtype <- classify_s232_metal_type(hts, annex_map, transfers)
       uk_types_1a <- as.character(unlist(annex_cfg$annexes$annex_1a$uk_applies_to %||% c('steel', 'aluminum')))
       uk_types_1b <- as.character(unlist(annex_cfg$annexes$annex_1b$uk_applies_to %||% c('steel', 'aluminum')))
       uk_rate <- ifelse(tier == 'annex_1a' & mtype %in% uk_types_1a, as.numeric(annex_cfg$annexes$annex_1a$uk_rate),
@@ -1182,7 +1183,8 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
         tier              = setNames(tier[keept], hts[keept]),
         flat_rate         = setNames(as.numeric(flat_rate[keepf]), hts[keepf]),
         floor_rate        = as.numeric(annex_cfg$annexes$annex_3$floor_rate),
-        country_overrides = .ovs)
+        country_overrides = .ovs,
+        aircraft_utilization = .resolve_s122_gn6_utilization())
     }
 
     # Heading activation is revision-resolved policy data, not calculator state.

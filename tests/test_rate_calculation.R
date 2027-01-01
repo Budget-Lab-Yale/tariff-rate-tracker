@@ -1944,7 +1944,7 @@ run_test('classify_s232_annex does NOT chapter-infer scrap/cathodes into annex_1
   tiers <- classify_s232_annex(
     c('7204410000', '7403110000', '7201100000', '7602000010',  # out of scope
       '7208100000', '7601103000', '7406100000'),               # in scope (1a)
-    annex_map, deriv_products = NULL)
+    annex_map)
   stopifnot(all(is.na(tiers[1:4])))
   stopifnot(all(tiers[5:7] == 'annex_1a'))
 })

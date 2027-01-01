@@ -216,12 +216,13 @@ cat('\n--- Annex era: UK qualifying-content blend + third-country surcharge shar
 #   8544420000 -> annex_1b copper (16(d) does not cover copper — NO UK blend)
 load_annex_products <- function(effective_date, path) tibble::tibble(hts_prefix = '72')
 load_232_derivative_products <- function(effective_date = NULL) NULL
-classify_s232_annex <- function(hts, annex_map, deriv, a1a_ch) {
+load_hts10_transfers <- function() NULL
+classify_s232_annex <- function(hts, annex_map, transfers) {
   c('7208100000' = 'annex_1a', '7326908688' = 'annex_1b',
     '7601103000' = 'annex_1a', '8483904000' = 'annex_1b',
     '8544420000' = 'annex_1b')[hts]
 }
-classify_s232_metal_type <- function(hts, annex_map, deriv) {
+classify_s232_metal_type <- function(hts, annex_map, transfers) {
   c('7208100000' = 'steel', '7326908688' = 'steel',
     '7601103000' = 'aluminum', '8483904000' = 'steel',
     '8544420000' = 'copper')[hts]

@@ -331,7 +331,7 @@ Phase-1 1a–1e) is in the archive todo. Still open:
   pass.
 - [ ] **Annex III sunset (Dec 2027 → I-B rate):** logic in place; needs a
   future HTS revision to test.
-- [ ] **Floor-country civil-aircraft §232 annex exemption is applied full-line
+- [x] **FIXED 2026-12-31 (deviation U8).** **Floor-country civil-aircraft §232 annex exemption was applied full-line
   (step 7c):** EU/KR/CH each get the 553-line `civil_aircraft` list of
   `floor_exempt_products.csv` zeroed on the metals annex for every import,
   but 528 of those HTS8s are the same GN6 use-conditional codes the §122 audit

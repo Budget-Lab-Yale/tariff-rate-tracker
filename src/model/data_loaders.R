@@ -722,11 +722,15 @@ load_annex_products <- function(effective_date = NULL,
 #' relocated into the spec — by the adapter (authority_adapter.R). Keeping ONE
 #' implementation guarantees the calc and the spec can never drift on this logic.
 #'
-#' Two arms:
+#' Two steps:
 #'   1. longest-prefix-first, first-match-wins against the (already date-gated)
 #'      annex prefix map, then
-#'   2. inference for products the CSV did not match: pre-annex §232
-#'      derivatives -> annex_1b.
+#'   2. for unmatched products created by a 484(f) statistical renumbering, the
+#'      tier of the retired code they replace (see match_annex_row()).
+#'
+#' Anything else is out of scope. An earlier version put every unmatched
+#' pre-annex derivative in annex_1b, which charged 25% on goods that U.S. note
+#' 16(c) does not list, including goods Annex II removed (issue #13).
 #'
 #' There is deliberately NO chapter-based inference. The annex CSV is complete
 #' for the metal chapters (every note-16(c) article/derivative heading is in
@@ -744,33 +748,60 @@ load_annex_products <- function(effective_date = NULL,
 #'
 #' @param hts10            HTS10 codes to classify (any order; deduped internally)
 #' @param annex_map        load_annex_products() output (hts_prefix, s232_annex)
-#' @param deriv_products   §232 derivative products tibble (hts_prefix col) or NULL
-#' @return character vector of annex tiers aligned to `hts10` (NA = unclassified)
-classify_s232_annex <- function(hts10, annex_map, deriv_products = NULL) {
+#' @param transfers        load_hts10_transfers() output, or NULL to skip step 2
+#' @return character vector of annex tiers aligned to `hts10` (NA = out of scope)
+classify_s232_annex <- function(hts10, annex_map, transfers = NULL) {
   keys <- unique(as.character(hts10))
-
-  # 1. longest-prefix-first, first-match-wins.
-  idx <- match_annex_prefix_row(keys, annex_map)
-  tier <- if (!is.null(annex_map) && nrow(annex_map %||% tibble()) > 0) {
-    as.character(annex_map$s232_annex)[idx]
-  } else rep(NA_character_, length(keys))
-
-  # 2. inference for unmatched pre-annex derivatives.
-  deriv_prefixes <- tryCatch(
-    if (!is.null(deriv_products)) deriv_products$hts_prefix else character(0),
-    error = function(e) character(0)
-  )
-  deriv_hit <- if (length(deriv_prefixes) > 0) {
-    grepl(paste0('^(', paste(deriv_prefixes, collapse = '|'), ')'), keys)
-  } else rep(FALSE, length(keys))
-
-  tier <- dplyr::case_when(
-    !is.na(tier) ~ tier,
-    deriv_hit    ~ 'annex_1b',
-    TRUE         ~ tier
-  )
-
+  idx  <- match_annex_row(keys, annex_map, transfers)
+  tier <- as.character(annex_map$s232_annex)[idx]
   tier[match(as.character(hts10), keys)]
+}
+
+#' HTS10 renumberings from the 484(f) committee documents: old_hts10, new_hts10.
+load_hts10_transfers <- function(path = here('resources', 'hts10_484f_transfers.csv')) {
+  read_csv(path, col_types = cols(.default = col_character())) %>%
+    filter(nomenclature == 'HTS') %>%
+    distinct(old_hts10, new_hts10)
+}
+
+#' Annex-map row per key, following renumbered codes back to the listed one.
+#'
+#' The annex lists keep the statistical numbers of the day they were written.
+#' When such a number is later split, its successors stay under the same annex.
+#' An unmatched key therefore takes the row of the RETIRED code it replaces: one
+#' that is no longer in `keys`, so `keys` must be the revision's full product
+#' list. Predecessors in different tiers stop the build.
+#'
+#' @return integer vector of annex_map row indices aligned to `keys` (NA = no match)
+match_annex_row <- function(keys, annex_map, transfers = NULL) {
+  idx <- match_annex_prefix_row(keys, annex_map)
+  if (is.null(transfers) || nrow(transfers) == 0) return(idx)
+  retired <- transfers %>% filter(!old_hts10 %in% keys)
+  trail <- tibble(key = keys[is.na(idx)], code = keys[is.na(idx)])
+  seen  <- trail
+  while (nrow(trail) > 0) {
+    trail <- trail %>%
+      inner_join(retired, by = c('code' = 'new_hts10'), relationship = 'many-to-many') %>%
+      distinct(key, code = old_hts10) %>%
+      anti_join(seen, by = c('key', 'code'))
+    if (nrow(trail) == 0) break
+    seen <- bind_rows(seen, trail)
+    trail$row <- match_annex_prefix_row(trail$code, annex_map)
+    found <- trail %>%
+      filter(!is.na(row)) %>%
+      mutate(tier = annex_map$s232_annex[row])
+    mixed <- found %>% group_by(key) %>% filter(n_distinct(tier) > 1)
+    if (nrow(mixed) > 0) {
+      stop('Annex tier is ambiguous for renumbered code(s) ',
+           paste(unique(mixed$key), collapse = ', '),
+           ': the codes they replace sit in different annexes. Add a row to ',
+           'resources/s232_annex_products.csv.')
+    }
+    found <- distinct(found, key, .keep_all = TRUE)
+    idx[match(found$key, keys)] <- found$row
+    trail <- trail %>% filter(!key %in% found$key) %>% select(key, code)
+  }
+  idx
 }
 
 #' Winning annex-map row per key: longest-prefix-first, first-match-wins —
@@ -794,37 +825,18 @@ match_annex_prefix_row <- function(keys, annex_map) {
 }
 
 #' Covered-metal type per HTS10 under the §232 annex classification —
-#' 'steel' / 'aluminum' / 'copper' from the winning annex-map row (same
-#' winning row as the tier), falling back for annex-map-unmatched pre-annex
-#' derivatives (the classify_s232_annex inference arm, tier annex_1b) to the
-#' longest matching derivative prefix's derivative_type. NA where nothing
-#' matches or the map carries no metal_type.
+#' 'steel' / 'aluminum' / 'copper' from the same winning annex-map row as the
+#' tier. NA where nothing matches or the map carries no metal_type.
 #'
 #' First consumer: the UK note-16(d) reduced-rate gate in the adapter — the
 #' UK deal covers steel/aluminum (c)-list articles in ANY chapter, not copper,
 #' so scoping must come from the list's metal type, not the HTS chapter.
-classify_s232_metal_type <- function(hts10, annex_map, deriv_products = NULL) {
+classify_s232_metal_type <- function(hts10, annex_map, transfers = NULL) {
   keys <- unique(as.character(hts10))
-  idx <- match_annex_prefix_row(keys, annex_map)
-  mtype <- if (!is.null(annex_map) && 'metal_type' %in% names(annex_map %||% tibble())) {
+  idx <- match_annex_row(keys, annex_map, transfers)
+  mtype <- if ('metal_type' %in% names(annex_map)) {
     as.character(annex_map$metal_type)[idx]
   } else rep(NA_character_, length(keys))
-
-  # inference arm: ONLY where the annex map did not match at all (mirrors the
-  # tier arm's precedence — a matched row's NA metal_type stays NA rather
-  # than mixing in a different row's type).
-  deriv_map <- tryCatch({
-    if (!is.null(deriv_products) && nrow(deriv_products) > 0) {
-      tibble(hts_prefix = deriv_products$hts_prefix,
-             metal_type = deriv_products$derivative_type)
-    } else NULL
-  }, error = function(e) NULL)
-  if (!is.null(deriv_map) && any(is.na(idx))) {
-    didx <- match_annex_prefix_row(keys, deriv_map)
-    fill <- is.na(idx) & !is.na(didx)
-    mtype[fill] <- as.character(deriv_map$metal_type)[didx[fill]]
-  }
-
   mtype[match(as.character(hts10), keys)]
 }
 
