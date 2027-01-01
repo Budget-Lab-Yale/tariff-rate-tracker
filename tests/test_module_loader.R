@@ -50,7 +50,7 @@ ok(identical(loaded_once, tariff_loaded_modules(target)),
 
 publish_target <- new.env(parent = globalenv())
 tariff_load_bundle('publishing', publish_target)
-ok(all(vapply(c('check_schema', 'write_build_output', 'publish_git'), exists,
+ok(all(vapply(c('check_schema', 'write_build_output'), exists,
               logical(1), envir = publish_target, mode = 'function',
               inherits = FALSE)),
    'publishing bundle resolves reporting and publication functions')

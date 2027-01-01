@@ -246,19 +246,14 @@ To generate configs for all revision dates at once, use `generate_etrs_configs_a
 
 ## Publishing
 
-There are two publication destinations. Pick whichever fits the audience.
+There are two publication destinations: an internal one written by the build, and a
+public one cut from it by hand.
 
 | Mode | How | Destination | Audience | History |
 |------|------|-------------|----------|---------|
 | Internal | array flow (`scripts/submit_build_array.sh --config …`) | Shared NFS tree (`<model_data_root>/<vintage>/`) | Other Budget Lab models on the same NFS share | Immutable dated vintages, all preserved on disk |
-| Git | `--publish-git` | `release/` in the repo | Public consumers reading via GitHub | Only latest on disk; history via `git log -- release/` |
+| Public | `scripts/publish_github_release.sh` | [GitHub Releases](#github-release-public-download) | Anyone | One release per published vintage |
 
-A third, manual step makes a vintage public: `scripts/publish_github_release.sh`
-(see [GitHub Release](#github-release-public-download) below).
-
-Git publish refuses to ship outputs that predate the current build (it skips
-stale daily CSVs) and requires `digest` (`arrow` only if a parquet output is
-reintroduced). A failed publish logs a warning but does not fail the build.
 
 ---
 
@@ -346,96 +341,27 @@ The script checks the vintage against its `manifest.json` (sha256 of every
 listed file), zips the vintage folder as
 `tariff-rate-tracker_<vintage>.zip` (top-level `<vintage>/` directory, the
 layout of v1.0-v1.2), and creates release `<tag>` titled `data-<vintage>` at the
-vintage's build commit. `manifest.json` is copied with `repo_root` reduced to
-the repo name so no server path is published. A draft does not move
+vintage's build commit. `manifest.json` is copied with `repo_root` and the weight
+file paths made relative to the repo, and the script stops if any file in the zip
+still holds a server path. A draft does not move
 `releases/latest`; publish it on GitHub after review.
 
----
+#### Reading the daily files
 
-### `--publish-git` (in-repo release/)
+Rates are statutory (what the schedule and executive actions prescribe on entry,
+not duties collected), as decimals: `0.25` means 25%.
 
-Writes a smaller, public-facing subset of outputs into `release/` with publication-date suffixes on every filename. Each `--publish-git` run replaces the previous publication's files; historical publications are recoverable via `git log -- release/`.
+- `date`: calendar day. Days after the most recent HTS revision carry current
+  policy, including already-announced dated changes, out to the series horizon.
+- `revision`: the HTS revision in force that day, dated by policy effective date,
+  which can precede the date the text was published.
+- `mean_additional_*` / `mean_total_*`: tariff actions since January 2025 /
+  the same plus the MFN base rate.
+- `*_exposed` / `*_all_pairs`: averaged over product-country pairs with
+  additional-tariff exposure / over every pair.
+- `weighted_etr`: import-weighted effective tariff rate. `matched_imports_b` and
+  `total_imports_b` in the overall file give the trade the weights cover.
+- `country`: Census partner code (`5700` = China), with `country_name`.
+- By-authority file: `mean_<authority>` is unweighted, `etr_<authority>` is
+  import-weighted, `etr_base` is the MFN base.
 
-#### Trigger
-
-```bash
-Rscript src/pipeline/00_build_timeseries.R --full --core-only --publish-git
-```
-
-Or publish whatever is on disk in a separate step:
-
-```bash
-Rscript src/io/publish_git.R                   # publish current local outputs
-Rscript src/io/publish_git.R --dry-run         # plan only, no writes
-Rscript src/io/publish_git.R --date 2026-05-21 # override the publication date in filenames
-```
-
-After a successful `--publish-git`, the new `release/` files are written to disk but **not auto-committed**. Review with `git status release/`, then commit deliberately so each publication is a reviewable git commit.
-
-#### Release layout
-
-```
-release/
-  README.md                                    # tracked, hand-written
-  MANIFEST.json                                # overwritten each run
-  data/
-    daily_overall_2026-05-21.csv               # csv for small daily aggregates
-    daily_by_country_2026-05-21.csv
-    daily_by_authority_2026-05-21.csv
-    daily_by_category_2026-05-21.csv
-```
-
-#### What gets published (git)
-
-A deliberately narrow, public-facing subset — defined explicitly in `RELEASE_OUTPUTS` at the top of `src/io/publish_git.R`:
-
-- ✅ `output/actual/daily/daily_overall.csv`, `daily_by_country.csv`, `daily_by_authority.csv`, `daily_by_category.csv` → `<name>_<date>.csv`
-- ❌ Full rate panel, quality, ETRs config, alternatives — internal tree only for now
-
-CSV vs parquet is decided per output. The current git release uses CSV for the
-small daily aggregates (grep-friendly, diff-readable); the full rate panel is
-published only through the internal per-interval snapshot layout.
-
-#### Manifest (git)
-
-`release/MANIFEST.json` records: publication date, `published_at` timestamp, `data_as_of` (last revision id + last build time from `metadata.rds`), git commit + branch + dirty bit, build flags actually used, R + key package versions, and `{name, source, path, format, n_rows, size_bytes, sha256}` for every published file.
-
-## Updating when a new HTS revision is published
-
-1. Run `Rscript src/pipeline/01_scrape_revision_dates.R` or update `config/revision_dates.csv`.
-2. Download the new JSON with `src/pipeline/02_download_hts.R`.
-3. If the Chapter 99 PDF changed, regenerate affected resource files.
-4. Re-run the build, usually without `--full`.
-
-## Troubleshooting
-
-- If `preflight.R` reports missing packages, run `tools/install_dependencies.R --all`.
-- If the pre-run import-weights auto-build fails (Census URL change, network issues), run `src/io/build_import_weights.R` manually with override flags or set `weight_mode: unweighted` (see [docs/weights.md](weights.md)).
-- If no HTS JSON archives are found, run `src/pipeline/02_download_hts.R`.
-
-## Querying built data
-
-Point-in-time queries:
-
-```r
-source('src/core/helpers.R')
-ts <- readRDS('data/timeseries/rate_timeseries.rds')
-snapshot <- get_rates_at_date(ts, as.Date('2026-06-15'))
-```
-
-Filtered daily extracts:
-
-```r
-source('src/core/helpers.R')
-source('src/pipeline/09_daily_series.R')
-ts <- readRDS('data/timeseries/rate_timeseries.rds')
-pp <- load_policy_params()
-
-result <- export_daily_slice(
-  ts,
-  date_range = c('2026-06-01', '2026-06-30'),
-  countries = c('5700'),
-  products = c('8471'),
-  policy_params = pp
-)
-```

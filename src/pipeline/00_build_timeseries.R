@@ -21,7 +21,6 @@
 #   Rscript src/pipeline/00_build_timeseries.R --refresh-usmca     # Re-download USMCA shares from DataWeb API
 #   (output is written to the model-data interface automatically by the gather —
 #    config: model_data_root; no --publish step. See scripts/build_gather.R.)
-#   Rscript src/pipeline/00_build_timeseries.R --publish-git      # After build, write dated public outputs to release/ in the repo
 #   Rscript src/pipeline/00_build_timeseries.R --skip-release-check # Bypass the HTS release-currency gate
 #
 # HTS release-currency gate (Step A2): before building, the run compares local
@@ -849,7 +848,7 @@ if (sys.nframe() == 0) {
   # CLI but stale wrappers kept passing it, running builds that silently never
   # published. Value-taking flags consume the following token.
   KNOWN_FLAGS <- c('--full', '--build-only', '--core-only',
-                   '--alternatives-only', '--refresh-usmca', '--publish-git',
+                   '--alternatives-only', '--refresh-usmca',
                    '--allow-partial', '--use-hts-dates', '--unweighted',
                    '--skip-release-check', '--parallel')
   VALUE_FLAGS <- c('--start-from', '--workers', '--alt-workers',
@@ -875,7 +874,6 @@ if (sys.nframe() == 0) {
   core_only <- '--core-only' %in% args
   alternatives_only <- '--alternatives-only' %in% args
   refresh_usmca <- '--refresh-usmca' %in% args
-  do_publish_git      <- '--publish-git' %in% args
   allow_partial    <- '--allow-partial' %in% args     # opt out of the completeness gate
   use_policy_dates <- !('--use-hts-dates' %in% args)  # default: policy dates
   unweighted <- '--unweighted' %in% args
@@ -904,21 +902,6 @@ if (sys.nframe() == 0) {
   # Echo to stdout immediately. The structured log isn't open yet — both
   # branches re-log via log_parallel_config() once init_logging() has run.
   log_parallel_config(parallel_cfg)
-
-  # Capture overall build start so publish modes can detect stale outputs from
-  # an earlier run and refuse to ship them.
-  build_started_at <- Sys.time()
-  build_flags <- list(
-    full = full_rebuild,
-    build_only = build_only,
-    core_only = core_only,
-    alternatives_only = alternatives_only,
-    alternatives = alternatives_arg,
-    refresh_usmca = refresh_usmca,
-    use_policy_dates = use_policy_dates,
-    start_from = start_from,
-    parallel = parallel_cfg
-  )
 
   # --- Alternatives-only mode: skip build, iterate existing snapshots ---
   if (alternatives_only) {
@@ -963,17 +946,6 @@ if (sys.nframe() == 0) {
                               alt_workers = parallel_cfg$alt_workers,
                               use_policy_dates = use_policy_dates)
     })
-
-    if (do_publish_git) {
-      tryCatch({
-        source(here('src', 'io', 'publish_git.R'))
-        publish_git(build_flags = build_flags,
-                    build_started_at = build_started_at)
-      }, error = function(e) {
-        log_warn('publish-git failed: ', conditionMessage(e))
-        message('WARNING: --publish-git failed: ', conditionMessage(e))
-      })
-    }
 
   } else {
   # --- Main build path (not --alternatives-only) ---
@@ -1175,17 +1147,5 @@ if (sys.nframe() == 0) {
     }) # end capture_messages
   }
 
-  if (do_publish_git && !is.null(result)) {
-    tryCatch({
-      source(here('src', 'io', 'publish_git.R'))
-      publish_git(build_flags = build_flags,
-                  build_started_at = build_started_at)
-    }, error = function(e) {
-      log_warn('publish-git failed: ', conditionMessage(e))
-      message('WARNING: --publish-git failed: ', conditionMessage(e))
-    })
-  } else if (do_publish_git && is.null(result)) {
-    message('WARNING: --publish-git skipped (build did not produce a result).')
-  }
   } # end else (main build path)
 }

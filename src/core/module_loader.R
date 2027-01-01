@@ -128,10 +128,6 @@ TARIFF_MODULES <- list(
     file = 'src/io/build_panel_import_weights.R',
     depends = c('output_paths', 'policy_params')
   ),
-  publish_git = list(
-    file = 'src/io/publish_git.R',
-    depends = 'output_paths'
-  ),
   quality_report = list(
     file = 'src/io/quality_report.R',
     depends = 'helpers'
@@ -147,7 +143,7 @@ TARIFF_MODULE_BUNDLES <- list(
   core = 'helpers',
   calculation = 'revision_snapshot',
   daily = 'daily_series',
-  publishing = c('quality_report', 'write_output', 'publish_git'),
+  publishing = c('quality_report', 'write_output'),
   build = c('logging', 'parallel', 'scrape_revision_dates', 'download_hts',
             'revision_snapshot')
 )

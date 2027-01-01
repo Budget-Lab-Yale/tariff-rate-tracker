@@ -261,7 +261,7 @@ one runner, 35 tests) — details in archive todo and `docs/scenarios.md`.
   cluster harnesses (CI already green, a3b88d3).
 - [ ] **Migrate `SCENARIO_SPECS` in `build_usmca_scenarios.R`** onto the
   registry, or retire the script if `--alternatives` covers it.
-- [ ] **`publish_git`/`publish_vintage` read `meta.publish`.**
+- [ ] **`publish_vintage` reads `meta.publish`.**
 - [ ] **Collapse the kind taxonomy** (fold `alternative` into `scenario`, keep
   `counterfactual`): do WITH the Step-5 legacy-alias deletion; pin the blog
   pipeline's 7-variant set as an explicit list BEFORE merging kinds.
