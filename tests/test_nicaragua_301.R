@@ -105,5 +105,11 @@ if (!file.exists(file.path(archive_dir, 'hts_2026_rev_24.json.gz'))) {
      'Honduras and China are unchanged')
 }
 
+cat('\n== quality report ==\n')
+source(here('src', 'io', 'quality_report.R'))
+ok(setequal(expected_s301_countries(pp), c('5700', NI)),
+   'the duty is expected in rate_301, so it is not reported as an anomaly')
+ok(identical(expected_s301_countries(NULL), '5700'), 'without settings only China is expected')
+
 cat(sprintf('\n== SUMMARY: %d passed, %d failed ==\n', pass, fail))
 if (fail > 0) quit(status = 1)

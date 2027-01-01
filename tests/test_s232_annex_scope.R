@@ -32,7 +32,7 @@ if (!file.exists(file.path(archive_dir, 'hts_2026_rev_24.json.gz'))) {
 CTY <- c(chile = '3370', germany = '4280', taiwan = '5830')
 pp <- suppressMessages(load_policy_params(use_policy_dates = TRUE))
 trimmed_dir <- trim_hts_archive(
-  '2026_rev_24', c('2106', '73', '8412', '8413', '8479', '8483', '8541', '9401', '99'), archive_dir)
+  '2026_rev_24', c('2106', '73', '8412', '8413', '8479', '8483', '8541', '8708', '9401', '99'), archive_dir)
 work <- tempfile('annex_scope_')
 dir.create(work)
 invisible(capture.output(res <- suppressMessages(suppressWarnings(
@@ -46,6 +46,15 @@ snapshot <- readRDS(res$snapshot_path)
 unlink(work, recursive = TRUE)
 chile <- snapshot %>% filter(country == CTY[['chile']])
 rate <- function(codes) chile$rate_232[match(codes, chile$hts10)]
+
+# --- other programs' rows -----------------------------------------------------
+# Some auto and truck parts are also on Annex III. They pay the parts duty (25%,
+# less the US-assembly credit on auto parts), not the metals floor. All five have a
+# free base rate today, so step 6e's guard for these rows has nothing to change yet.
+parts <- chile %>% filter(heading_program, s232_annex == 'annex_3')
+parts_rate <- 0.25 - c(0, pp$auto_rebate$rebate_rate * pp$auto_rebate$us_assembly_share)
+ok(nrow(parts) == 5 && all(round(parts$rate_232, 9) %in% round(parts_rate, 9)),
+   'the five parts lines also on Annex III pay the parts duty, not the 15% floor')
 
 # --- scope --------------------------------------------------------------------
 removed <- c('2106909993', '2106909994', '8541900010', '8541900080')
