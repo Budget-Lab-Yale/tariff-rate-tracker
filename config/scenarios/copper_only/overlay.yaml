@@ -1,0 +1,5 @@
+# One of the copper / Canadian-autos comparison set (config/build/copper_canada_autos.yaml).
+# `actual` has both duties; the overlays switch them off one at a time. Boundary
+# dates stay in place, so every series has the same intervals.
+section_232_canada_autos:
+  effective_date: '2099-01-01'

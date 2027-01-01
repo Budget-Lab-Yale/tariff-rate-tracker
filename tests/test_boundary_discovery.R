@@ -165,6 +165,8 @@ if (have_ch99) {
                 # Refined-copper §232 step from 15% to 30%.
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-10')) '2027-01-10',
+                # Assumed start of the 35% §232 duty on Canadian autos.
+                if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-08')) '2027-01-08',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                 # Start date of the ec301_* scenarios; no rate change in actual.
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-04-01')) '2027-04-01')

@@ -805,6 +805,26 @@ auto_rebate:
   us_assembly_share: 0.33      # fraction of vehicle assembled in US
   us_auto_content_share: 0.40  # fraction of auto value that is US/USMCA-origin
 
+# --- Section 232 autos: Canada at 35% ---
+# Proclamation of 2026-12-31 ("Strengthening Actions Taken to Adjust Imports of
+# Automobiles and Their Parts into the United States"): the 25% auto duty rises to
+# 35% on the passenger vehicles and core parts of Canada listed in its annex. Light
+# trucks and all other parts stay at 25%. USMCA-qualifying goods owe it on non-US
+# content only. That is already the rule for vehicles (us_auto_content_share
+# above); for core parts it replaces a full exemption.
+#
+# effective_date is an ASSUMPTION. Clause (4) leaves the date to a Federal Register
+# notice, at most one week after that notice is published. When it appears, change
+# the date here and in boundary_overrides.
+# core_parts_us_content_share is an ASSUMPTION: no data on the US content of
+# Canadian parts, so it takes the 40% used for vehicles.
+section_232_canada_autos:
+  effective_date: '2027-01-08'
+  country: '1220'
+  rate: 0.35
+  products_file: 'resources/s232_canada_autos.csv'
+  core_parts_us_content_share: 0.40
+
 # --- Section 232 civil-aircraft exemption (U.S. note 35) ---
 # Note 35(c) / heading 9903.96.03 exempts Taiwan civil-aircraft components from the
 # Section 232 metals annex (the additional duties of 9903.82.02 and 9903.82.04-9903.82.19),
@@ -1460,6 +1480,8 @@ series_horizon:
 # (section_301_nicaragua). All are config-driven with no Ch99 offset; the
 # adapter reads each schedule as of the snapshot date. Since the 2027 Basic
 # Edition, 2027-01-01 is a real revision edge and no longer mints.
+# 2027-01-08 is the ASSUMED start of the 35% §232 duty on Canadian autos and core
+# parts (section_232_canada_autos); keep the two dates equal.
 # 2027-02-09 is the drone §232 Annex III turn-on (PP 11055 clause 2: 25% on
 # parts for use in drones, heading 8807, not already in the Annex I tier):
 # config-driven (section_232_headings.drones.basket_tranche_2), no Ch99 offset
@@ -1469,7 +1491,7 @@ series_horizon:
 # proposed excess-capacity Section 301 duties and the Brazil modification (the
 # ec301_* scenarios), and Tariff-Model's reference date for them, so every
 # series, ACTUAL included, gets a snapshot that starts on that date.
-boundary_overrides: ['2026-06-08', '2026-07-22', '2026-07-24', '2026-07-31', '2026-08-22', '2026-09-29', '2026-12-04', '2027-01-01', '2027-02-09', '2027-04-01', '2028-01-01']
+boundary_overrides: ['2026-06-08', '2026-07-22', '2026-07-24', '2026-07-31', '2026-08-22', '2026-09-29', '2026-12-04', '2027-01-01', '2027-01-08', '2027-02-09', '2027-04-01', '2028-01-01']
 
 # --- Validation thresholds ---
 validation_thresholds:

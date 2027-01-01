@@ -38,6 +38,35 @@ scheduled_rate <- function(schedule, effective_date) {
   rates[live][which.max(starts[live])]
 }
 
+#' Canada's higher Section 232 auto rate (proclamation of 2026-12-31).
+#'
+#' @param cfg policy_params$section_232_canada_autos
+#' @param hts10 Product codes in the revision
+#' @param effective_date Snapshot date
+#' @return NULL before the effective date; otherwise list(country, rate, vehicles,
+#'   core_parts, core_parts_us_content_share), with products as HTS-10 codes
+resolve_canada_autos <- function(cfg, hts10, effective_date) {
+  if (is.null(cfg) || is.null(effective_date) ||
+      as.Date(effective_date) < as.Date(cfg$effective_date)) return(NULL)
+  share <- cfg$core_parts_us_content_share
+  for (value in list(cfg$rate, share)) {
+    if (!is.numeric(value) || length(value) != 1L || is.na(value) || value < 0 || value > 1)
+      stop('section_232_canada_autos: rate and core_parts_us_content_share must be ',
+           'single numbers in [0, 1]')
+  }
+  listed <- read_csv_cached(here::here(cfg$products_file), comment = '#',
+                            col_types = readr::cols(.default = readr::col_character()))
+  if (!all(listed$group %in% c('vehicle', 'core_part')))
+    stop('section_232_canada_autos: unknown group in ', cfg$products_file)
+  hts10 <- unique(as.character(hts10))
+  in_group <- function(g) {
+    hts10[grepl(paste0('^(', paste(listed$hts_prefix[listed$group == g], collapse = '|'), ')'), hts10)]
+  }
+  list(country = as.character(cfg$country), rate = cfg$rate,
+       vehicles = in_group('vehicle'), core_parts = in_group('core_part'),
+       core_parts_us_content_share = share)
+}
+
 # ---- Section 301: resolve both blanket tiers into programs ------------------
 #
 # The Section 301 ADDITIVE rate (hts8 -> rate) was recomputed inside the
@@ -1099,8 +1128,12 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
                   annex_1c = as.numeric(annex_cfg$annexes$annex_1c$rate),
                   annex_2  = as.numeric(annex_cfg$annexes$annex_2$rate %||% 0))
       if ('annex_refined_copper' %in% tier) {
-        flat <- c(flat, annex_refined_copper = scheduled_rate(
-          annex_cfg$annexes$annex_refined_copper$rate_schedule, effective_date))
+        refined_copper_rate <- scheduled_rate(
+          annex_cfg$annexes$annex_refined_copper$rate_schedule, effective_date)
+        flat <- c(flat, annex_refined_copper = refined_copper_rate)
+        # No duty in force (a scenario switched it off): out of Section 232 scope,
+        # so the lines do not escape the overlays that exclude 232 goods.
+        if (refined_copper_rate == 0) tier[tier %in% 'annex_refined_copper'] <- NA
       }
       flat_rate <- unname(flat[tier])                       # NA for annex_3 / unclassified
       keept <- !is.na(tier)      & !duplicated(hts)
@@ -1194,6 +1227,9 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
         country_overrides = .ovs,
         aircraft_utilization = .resolve_s122_gn6_utilization())
     }
+
+    section_232$canada_autos <- resolve_canada_autos(
+      pp$section_232_canada_autos, products$hts10, effective_date)
 
     # Heading activation is revision-resolved policy data, not calculator state.
     heading_gates <- compute_heading_gates(

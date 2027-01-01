@@ -2566,6 +2566,8 @@ calculate_rates_for_revision <- function(
   # rates no product is a content-scaled 232 vehicle, so the empty set is the
   # correct value — not just a crash guard.
   usmca_vehicle_products <- character(0)
+  canada_autos <- specs[['section_232']]$canada_autos   # NULL before its effective date
+  canada_core_us_content <- canada_autos$core_parts_us_content_share %||% 0
   steel_products <- character(0)
   aluminum_products <- character(0)
   auto_products <- character(0)
@@ -3078,6 +3080,20 @@ calculate_rates_for_revision <- function(
   }
 
   # statutory_rate_232 is set after step 4c (deal overrides) — see below.
+
+  # 4a. Canada's higher auto rate (proclamation of 2026-12-31): replaces the 25%
+  #     auto duty on the listed vehicles and core parts, before the rebate (4b)
+  #     and the USMCA content rule (7).
+  if (!is.null(canada_autos)) {
+    canada_auto_lines <- c(canada_autos$vehicles, canada_autos$core_parts)
+    not_auto <- setdiff(canada_auto_lines, auto_products)
+    if (length(not_auto) > 0)
+      stop('section_232_canada_autos lists products that pay no Section 232 auto duty: ',
+           paste(head(not_auto, 10), collapse = ', '))
+    canada_hit <- rates$country == canada_autos$country & rates$hts10 %in% canada_auto_lines
+    rates$rate_232[canada_hit] <- canada_autos$rate
+    message('  Canada auto rate: ', canada_autos$rate * 100, '% on ', sum(canada_hit), ' products')
+  }
 
   # 4b. Apply Section 232 auto rebate
   #     Reduces effective 232 rate on auto/vehicle products by a credit reflecting
@@ -4138,6 +4154,9 @@ calculate_rates_for_revision <- function(
             case_when(
               coalesce(s232_annex == 'annex_1c', FALSE) ~
                 pmax(rate_232 * (1 - usmca_share), ann1c_usmca_target),
+              # Canadian core auto parts: dutied on non-US content, not exempt.
+              country == CTY_CANADA & hts10 %in% canada_autos$core_parts ~
+                rate_232 * (1 - usmca_share * canada_core_us_content),
               coalesce(s232_usmca_eligible, FALSE) & hts10 %in% usmca_vehicle_products ~
                 rate_232 * (1 - usmca_share *
                               if_else(country == CTY_CANADA, uacs_canada, uacs_mexico)),
@@ -4190,6 +4209,8 @@ calculate_rates_for_revision <- function(
             case_when(
               coalesce(s232_annex == 'annex_1c', FALSE) ~
                 pmin(rate_232, ann1c_usmca_target),
+              country == CTY_CANADA & hts10 %in% canada_autos$core_parts ~
+                rate_232 * (1 - canada_core_us_content),
               coalesce(s232_usmca_eligible, FALSE) & hts10 %in% usmca_vehicle_products ~
                 rate_232 * (1 - if_else(country == CTY_CANADA, uacs_canada, uacs_mexico)),
               coalesce(s232_usmca_eligible, FALSE) ~ 0,
