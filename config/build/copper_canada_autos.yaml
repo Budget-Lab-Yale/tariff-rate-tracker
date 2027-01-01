@@ -1,0 +1,19 @@
+# PRELIMINARY: refined copper (15% from 2027-01-01) and Canadian autos and core
+# parts (35% from 2027-01-08, an assumed date). `actual` has both.
+# Expectations:
+#   * all series are IDENTICAL before 2027-01-01.
+#   * from 2027-01-08 they differ only in rate_232 (and totals): on seven copper
+#     lines of heading 7403 for every origin, and on Canadian vehicles and core parts.
+# model_data_root is inherited from config/local_paths.yaml. Add a scratch root here
+# before building: this is a preliminary set, not for the shared interface tree.
+policy_params_path: config/policy_params.yaml
+scenarios:
+  - no_copper_ca_autos
+  - copper_only
+  - ca_autos_only
+  - copper30_ca_autos
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true

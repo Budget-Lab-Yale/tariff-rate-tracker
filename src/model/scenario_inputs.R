@@ -92,6 +92,7 @@ apply_counterfactual_inputs <- function(ch99_data, ieepa_rates = NULL,
     policy_params$S232_ANNEXES <- NULL
     policy_params$section_232_derivatives <- NULL
     policy_params$section_232_aircraft_exemption <- NULL
+    policy_params$section_232_canada_autos <- NULL
   }
   if ('section_301_content_split' %in% disabled) {
     policy_params$section_301_content_split_codes <- character(0)
