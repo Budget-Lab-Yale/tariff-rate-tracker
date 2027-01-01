@@ -8,7 +8,8 @@
 # folder (<model_data_root>/<vintage>/) under a top-level <vintage>/ directory,
 # the same layout as releases v1.0-v1.2. manifest.json's repo_root is reduced to
 # the repo name and paths under it are made relative; the script stops if any
-# file in the zip still holds a server path.
+# file in the zip still holds a server path, or if an Excel workbook names an
+# author other than The Budget Lab.
 #
 # --scenarios limits which scenarios/<name>/ folders are published (the `actual`
 # series always is). A vintage can hold scenarios that were never made public;
@@ -32,9 +33,10 @@
 set -euo pipefail
 
 GITHUB_ASSET_LIMIT_BYTES=2147483648   # GitHub rejects release assets over 2 GiB
+WORKBOOK_AUTHOR="The Budget Lab"      # same as WORKBOOK_AUTHOR in 09_daily_series.R
 
 die() { echo "publish_github_release: $*" >&2; exit 1; }
-usage() { sed -n '3,30p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 PUBLISH=0
 DRY_RUN=0
@@ -143,6 +145,17 @@ done
 # inside them too (gzip -dcf passes uncompressed files through unchanged).
 SERVER_PATHS="$(dirname "$MODEL_DATA_ROOT")|$(dirname "$(jq -r '.repo_root' "$MANIFEST")")|/nfs/|/home/"
 while IFS= read -r member; do
+  if [[ "$member" == *.xlsx ]]; then
+    # A workbook is itself a zip, and its properties name an author.
+    unzip -p "$ZIP" "$member" > "$WORK/workbook.xlsx"
+    hits=$(unzip -p "$WORK/workbook.xlsx" | grep -caE "$SERVER_PATHS" || true)
+    [ "$hits" -eq 0 ] || die "a server path appears in $member; fix it before publishing"
+    authors=$(unzip -p "$WORK/workbook.xlsx" docProps/core.xml |
+      grep -oE '<(dc:creator|cp:lastModifiedBy)>[^<]*' | sed 's/.*>//' | sort -u)
+    [ "$authors" = "$WORKBOOK_AUTHOR" ] ||
+      die "$member names '$authors' as its author, not '$WORKBOOK_AUTHOR'; fix it before publishing"
+    continue
+  fi
   # Count, not `grep -q`: an early exit would trip pipefail and hide the match.
   hits=$(unzip -p "$ZIP" "$member" | gzip -dcf 2>/dev/null | grep -caE "$SERVER_PATHS" || true)
   [ "$hits" -eq 0 ] || die "a server path appears in $member; fix it before publishing"
