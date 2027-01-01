@@ -464,6 +464,14 @@ section_232_annexes:
   # unconditional reduced rate (legacy behavior). SGEPT estimate: 0.30
   # (shipped in config/scenarios/sgept_exemptions).
   uk_content_qualifying_share: 1.0
+  # Vehicle parts that are in the metals annex but not on the auto-parts (note
+  # 33(g)) or truck-parts (note 38(i)) lists. When the importer certifies them for
+  # U.S. vehicle production or repair they fall under 9903.94.07 / 9903.74.09
+  # (25%), and under 9903.94.06 / 9903.74.10 (no duty) if they qualify for USMCA
+  # (notes 33(h)(i) and (p), 38(j) and (k)). ASSUMPTION: every USMCA entry of these
+  # prefixes is certified. Canada and Mexico paid 4.5% on them in August-October
+  # 2026; this assumption gives 4.6%, no USMCA relief 25.4%.
+  usmca_vehicle_part_prefixes: ['8708']
   annexes:
     annex_1a:
       label: 'Core metals + close derivatives'
@@ -1166,6 +1174,10 @@ section_301_forced_labor:
   common_exemptions: 'resources/s301fl_final_common_exemptions.csv'
   country_exemptions: 'resources/s301fl_final_country_exemptions.csv'
   aircraft_exempt_share: 0.90
+  # HTS-10 lines under an aircraft-listed HTS-8 whose goods are not for aircraft:
+  # they pay the duty in full. 8507.60.00.30 is housed battery storage systems;
+  # Japan, Vietnam and Thailand paid it in full in August-October 2026.
+  no_aircraft_use_products: ['8507600030']
   pharma_exempt_share: 0.50
   patented_pharma_exempt_date: '2026-07-31'
   patented_pharma_products: 'resources/s232_pharma_products.csv'
