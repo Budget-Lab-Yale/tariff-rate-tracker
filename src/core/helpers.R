@@ -272,9 +272,8 @@ hts_text_field <- function(hts_raw, field) {
 #' parent legal line. Lines are visited in schedule order. A line with
 #' `is_source` TRUE becomes the current source at its indent level and clears
 #' every deeper level, so its own children cannot inherit from an earlier
-#' subtree. A line with `is_source` FALSE clears nothing: which lines count as
-#' sources is therefore the caller's decision, and it matters (see the
-#' base_rate note in parse_products()).
+#' subtree. A line with `is_source` FALSE clears nothing, so pass TRUE for every
+#' legal line, including one whose own value cannot be parsed.
 #'
 #' @param indent Integer indent level per line
 #' @param is_source Logical per line: does this line carry its own value?

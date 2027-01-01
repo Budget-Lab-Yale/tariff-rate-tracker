@@ -198,13 +198,11 @@ todo §"Specific/compound-duty EXPOSURE flags". **LANDED 2026-07-09** (assumptio
   (`test_rate_calculation.R`, 109/0). Real-data integration spot-checked on
   rev_9 (0 NA, distribution sane). Golden-snapshot integration rides the next
   full build.
-- [ ] **Quantify the stale-sibling rate inheritance bug, then decide the fix**
-  (moves numbers — parity-gated, separate from the flag change). **Quantified
-  2026-07-09:** ~1,100 pairs on rev_9 (`parse_products()` logs "Stale-sibling
-  suspects"; cells where `base_rate_type == 'specific_or_compound'` but
-  `base_rate` inherited a non-NA number). Larger than the "latent/rare" framing.
-  Fix (make `type_stack`'s robust reset drive `rate_stack` too) still pending —
-  parity-gated, needs a full-build golden diff before landing.
+- [x] **Stale-sibling rate inheritance bug FIXED 2027-01-01.** A statistical
+  suffix now takes its rate from its own legal line, so under a specific or
+  compound line it is NA -> 0 instead of a neighboring line's rate. 873 codes on
+  198 HTS8 lines of the 2027 Basic Edition ($88B of 2024 imports) carried a
+  borrowed nonzero rate; every revision is affected.
 
 ## Build unification (2026-06-09) — one build, three destinations
 

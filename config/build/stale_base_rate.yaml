@@ -1,0 +1,24 @@
+# Base-rate inheritance fix: what does it move?
+#
+# A statistical suffix under a specific or compound duty used to take the rate of
+# a neighboring line. It now takes its own line's rate, which is NA -> 0 and typed
+# 'specific_or_compound' or 'other' (no conversion to ad valorem).
+#
+# Compare with .validation/basic2027-ingest/2027-01-01-11 (same code without the
+# fix). Expectations:
+#   * base rates change only on the codes that borrowed a nonzero rate (873 in the
+#     2027 Basic Edition, 853 in 2025 basic), always to 0, on every date.
+#   * Duties defined net of the base rate (the deal floors and the capped
+#     forced-labor Section 301 rates) rise on those codes to fill the gap.
+#   * No other code changes.
+#
+# Validation root; does not move `latest`.
+#   bash scripts/submit_build_array.sh --config config/build/stale_base_rate.yaml
+model_data_root: /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker/.validation/stale-base-rate
+policy_params_path: config/policy_params.yaml
+scenarios: []
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true
