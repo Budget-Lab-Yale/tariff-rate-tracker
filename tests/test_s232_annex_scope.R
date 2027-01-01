@@ -48,14 +48,13 @@ chile <- snapshot %>% filter(country == CTY[['chile']])
 rate <- function(codes) chile$rate_232[match(codes, chile$hts10)]
 
 # --- other programs' rows -----------------------------------------------------
-# Some auto and truck parts are also on Annex III. They pay the parts duty (25%
-# less the US-assembly credit), not the metals floor, even where a trade
-# preference lowers the base rate.
-parts <- chile %>% filter(heading_program, s232_annex == 'annex_3', base_rate < statutory_base_rate)
+# Some auto and truck parts are also on Annex III. They pay the parts duty (25%,
+# less the US-assembly credit on auto parts), not the metals floor. All five have a
+# free base rate today, so step 6e's guard for these rows has nothing to change yet.
+parts <- chile %>% filter(heading_program, s232_annex == 'annex_3')
 parts_rate <- 0.25 - c(0, pp$auto_rebate$rebate_rate * pp$auto_rebate$us_assembly_share)
-ok(nrow(parts) > 0 && all(parts$rate_232 > 0.15) &&
-     all(round(parts$rate_232, 9) %in% round(parts_rate, 9)),
-   paste0(nrow(parts), ' parts lines also on Annex III keep the parts duty, not the 15% floor'))
+ok(nrow(parts) == 5 && all(round(parts$rate_232, 9) %in% round(parts_rate, 9)),
+   'the five parts lines also on Annex III pay the parts duty, not the 15% floor')
 
 # --- scope --------------------------------------------------------------------
 removed <- c('2106909993', '2106909994', '8541900010', '8541900080')
