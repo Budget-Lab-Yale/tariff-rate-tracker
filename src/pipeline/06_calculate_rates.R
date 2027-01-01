@@ -819,6 +819,22 @@ apply_232_derivatives <- function(rates, products, specs, countries,
 # returns a small bag of locals consumed by the later USMCA step.
 # =============================================================================
 
+#' Measured civil-aircraft share (general note 6) per HTS10; NA where unmeasured.
+#' The shares are keyed by the codes of the measurement months, so a code created
+#' later takes the share of the code it replaced (the mean, if it replaced several).
+#'
+#' @param hts10 Character vector of HTS10 codes
+#' @param utilization Named vector, hts10 -> measured share
+measured_aircraft_share <- function(hts10, utilization) {
+  share <- unname(utilization[hts10])
+  if (length(utilization) == 0 || !anyNA(share)) return(share)
+  inherited <- hts10_predecessors(hts10[is.na(share)]) %>%
+    filter(predecessor %in% names(utilization)) %>%
+    group_by(hts10) %>%
+    summarise(share = mean(utilization[predecessor]), .groups = 'drop')
+  coalesce(share, inherited$share[match(hts10, inherited$hts10)])
+}
+
 #' Share of each HTS10 line's trade that enters as civil aircraft (general note 6).
 #' Measured share -> mean of the measured lines in the HS2 chapter -> 1.
 #'
@@ -827,7 +843,7 @@ apply_232_derivatives <- function(rates, products, specs, countries,
 gn6_exempt_share <- function(hts10, utilization) {
   hs2_mean <- vapply(split(unname(utilization), substr(names(utilization), 1, 2)),
                      mean, numeric(1))
-  coalesce(unname(utilization[hts10]), unname(hs2_mean[substr(hts10, 1, 2)]), 1)
+  coalesce(measured_aircraft_share(hts10, utilization), unname(hs2_mean[substr(hts10, 1, 2)]), 1)
 }
 
 # --- Step 6b: Section 122 blanket tariff -------------------------------------
@@ -1440,10 +1456,8 @@ apply_section338 <- function(rates, specs, products, countries) {
     if (length(gn6_hts8) > 0) {
       gn6_hts10_all <- products %>%
         filter(substr(hts10, 1, 8) %in% gn6_hts8) %>% distinct(hts10)
-      meas <- tibble(hts10 = names(gn6_util), meas_share = unname(gn6_util))
       gn6_share_tbl <- gn6_hts10_all %>%
-        left_join(meas, by = 'hts10') %>%
-        mutate(gn6_exempt_share = pmin(pmax(coalesce(meas_share, 0), 0), 1),
+        mutate(gn6_exempt_share = coalesce(measured_aircraft_share(hts10, gn6_util), 0),
                gn6_factor = 1 - gn6_exempt_share) %>%
         select(hts10, gn6_factor)
     }

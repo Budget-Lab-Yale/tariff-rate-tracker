@@ -764,6 +764,26 @@ load_hts10_transfers <- function(path = here('resources', 'hts10_484f_transfers.
     distinct(old_hts10, new_hts10)
 }
 
+#' Every code that the given HTS10 codes replaced, through any number of
+#' renumberings.
+#'
+#' @param codes     HTS10 codes
+#' @param transfers load_hts10_transfers() output
+#' @return tibble of hts10, predecessor; no row for a code that replaced nothing
+hts10_predecessors <- function(codes, transfers = load_hts10_transfers()) {
+  steps <- transfers %>% filter(!is.na(old_hts10), old_hts10 != new_hts10)
+  trail <- tibble(hts10 = unique(as.character(codes))) %>% mutate(predecessor = hts10)
+  found <- trail[0, ]
+  while (nrow(trail) > 0) {
+    trail <- trail %>%
+      inner_join(steps, by = c('predecessor' = 'new_hts10'), relationship = 'many-to-many') %>%
+      distinct(hts10, predecessor = old_hts10) %>%
+      anti_join(found, by = c('hts10', 'predecessor'))
+    found <- bind_rows(found, trail)
+  }
+  found
+}
+
 #' Annex-map row per key, following renumbered codes back to the listed one.
 #'
 #' The annex lists keep the statistical numbers of the day they were written.

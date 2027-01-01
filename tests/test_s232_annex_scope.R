@@ -98,5 +98,45 @@ ok(near(gn6_exempt_share(c('8400000001', '8400000009', '9900000001'),
                          c('8400000001' = 0.2, '8400000002' = 0.6)), c(0.2, 0.4, 1)),
    'aircraft share: measured, then chapter mean, then 1')
 
+# --- renumbered codes -----------------------------------------------------------
+ok(near(measured_aircraft_share(c('7304416040', '8413919044', '8400000001'),
+                                c('7304416045' = 0.1, '8413919055' = 0.2, '8413919060' = 0.4))[1:2],
+        c(0.1, 0.3)),
+   'aircraft share: a new code takes the share of the code(s) it replaced')
+ok(is.na(measured_aircraft_share('8400000001', c('7304416045' = 0.1))),
+   'aircraft share: a code that replaced nothing measured stays unmeasured')
+chain <- tibble(old_hts10 = c('A', 'B', 'C'), new_hts10 = c('B', 'C', 'C'))
+ok(setequal(hts10_predecessors('C', chain)$predecessor, c('A', 'B')),
+   'predecessors are followed through several renumberings')
+
+if (!file.exists(file.path(archive_dir, 'hts_2027_basic.json.gz'))) {
+  cat('  SKIP: hts_2027_basic archive not present\n')
+} else {
+  cat('\n== whole calculator on the HTS 2027 Basic Edition ==\n')
+  CTY27 <- c(CTY, russia = '4621')
+  trimmed_27 <- trim_hts_archive('2027_basic', c('3701', '7304', '7306', '7616', '8536', '99'), archive_dir)
+  work <- tempfile('annex_scope_27_')
+  dir.create(work)
+  invisible(capture.output(res <- suppressMessages(suppressWarnings(
+    build_revision_snapshot(
+      rev_id = '2027_basic', eff_date = as.Date('2027-01-01'), archive_dir = trimmed_27,
+      country_lookup = build_country_lookup(here('resources', 'census_codes.csv')),
+      countries = unname(CTY27),
+      census_codes = tibble(Code = unname(CTY27), Country = names(CTY27)),
+      output_dir = work, pp_build = pp)))))
+  basic_2027 <- readRDS(res$snapshot_path)
+  unlink(work, recursive = TRUE)
+  rate_27 <- function(codes, cty) {
+    rows <- basic_2027 %>% filter(country == CTY27[[cty]])
+    rows$rate_232[match(codes, rows$hts10)]
+  }
+  ok(near(rate_27(c('3701300010', '3701300090', '8536908540', '8536908590', '7616995155'), 'russia'), 2),
+     'new codes of aluminum articles keep the 200% duty on Russia')
+  ok(near(rate_27(c('3701300010', '8536908540'), 'chile'), 0.25),
+     'and the ordinary 25% for other countries')
+  ok(near(rate_27(c('7304416040', '7304416050', '7304416060', '7304490055'), 'germany'), 0.5),
+     'new steel-tube codes keep the measured zero aircraft share')
+}
+
 cat(sprintf('\n== SUMMARY: %d passed, %d failed ==\n', pass, fail))
 if (fail > 0) quit(status = 1)

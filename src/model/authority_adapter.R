@@ -1142,6 +1142,8 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       # the metal-type product set (primary chapters + type-tagged derivative prefixes)
       # exactly as the calc did, then scope to the surcharge's annexes via the tier map.
       deriv_by_type <- if (!is.null(deriv) && nrow(deriv) > 0) split(deriv$hts_prefix, deriv$derivative_type) else list()
+      # A new code stays a derivative of the same metal as the RETIRED code it replaced.
+      replaced <- hts10_predecessors(hts, transfers) %>% filter(!predecessor %in% hts)
       prim_by_type  <- list(steel = cc$STEEL_CHAPTERS, aluminum = cc$ALUM_CHAPTERS, copper = cc$COPPER_CHAPTERS)
       for (sc in (annex_cfg$country_surcharges %||% list())) {
         rate_s <- suppressWarnings(as.numeric(sc$rate))
@@ -1153,7 +1155,11 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
           prim <- prim_by_type[[mt]] %||% character(0)
           if (length(prim)) thts <- c(thts, hts[substr(hts, 1, 2) %in% prim])
           dp <- deriv_by_type[[mt]] %||% character(0)
-          if (length(dp)) thts <- c(thts, hts[grepl(paste0('^(', paste(dp, collapse = '|'), ')'), hts)])
+          if (length(dp)) {
+            listed <- paste0('^(', paste(dp, collapse = '|'), ')')
+            thts <- c(thts, hts[grepl(listed, hts)],
+                      replaced$hts10[grepl(listed, replaced$predecessor)])
+          }
         }
         thts <- unique(thts)
         thts <- thts[tier[match(thts, hts)] %in% ann_in]     # scope to the surcharge's annexes

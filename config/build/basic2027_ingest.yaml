@@ -19,7 +19,12 @@
 #   * From 2027-01-01, rates are unchanged on every code in both editions, and
 #     each new code carries the rate of the code it replaces. Weighted rates
 #     move only through how trade is split across the new codes.
-# A rate difference on a code in both editions is worth stopping for.
+#   * From 2026-07-01, codes renumbered then or later also take the measured
+#     civil-aircraft share of the code they replaced, not a chapter average.
+#   * Known exception: infant formula, 1901.10.16.20/.40, shows a 17.5% base rate
+#     (0% before the split). Its parent's rate is compound ($1.035/kg + 14.9%), so
+#     the parser takes a neighboring line's rate: the stale-sibling bug in todo.md.
+# Any other rate difference on a code in both editions is worth stopping for.
 #
 # Validation root; does not move `latest`.
 #   bash scripts/submit_build_array.sh --config config/build/basic2027_ingest.yaml
