@@ -1001,6 +1001,10 @@ load_import_weights <- function(imports_path = NULL, weight_mode = NULL) {
 }
 
 
+# Author recorded in the published workbook. scripts/publish_github_release.sh
+# checks for the same name.
+WORKBOOK_AUTHOR <- 'The Budget Lab'
+
 #' Save daily series to an Excel workbook
 #'
 #' Writes daily_overall, daily_by_country, and daily_by_authority as separate
@@ -1024,6 +1028,9 @@ save_daily_workbook <- function(daily, xlsx_path) {
   } else {
     wb <- createWorkbook()
   }
+  # The workbook is published. openxlsx would otherwise record the login name.
+  wb$core <- gsub('(<(dc:creator|cp:lastModifiedBy)>)[^<]*',
+                  paste0('\\1', WORKBOOK_AUTHOR), wb$core)
 
   # Overwrite each data sheet (remove then re-add to clear old data)
   for (sheet_name in names(data_sheets)) {

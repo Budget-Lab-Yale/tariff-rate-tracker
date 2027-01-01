@@ -343,8 +343,8 @@ listed file), zips the vintage folder as
 layout of v1.0-v1.2), and creates release `<tag>` titled `data-<vintage>` at the
 vintage's build commit. `manifest.json` is copied with `repo_root` and the weight
 file paths made relative to the repo, and the script stops if any file in the zip
-still holds a server path. A draft does not move
-`releases/latest`; publish it on GitHub after review.
+still holds a server path or an Excel workbook names an author other than The
+Budget Lab. A draft does not move `releases/latest`; publish it on GitHub after review.
 
 #### Reading the daily files
 
