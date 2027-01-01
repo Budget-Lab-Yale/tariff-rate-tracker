@@ -959,15 +959,30 @@ apply_section122 <- function(rates, specs, pp, products, effective_date) {
   (stat232 - nondisp_rate) > 0 | annex232 | (headprog & !nondisp)
 }
 
+# Vehicle parts in the metals annex that owe no Section 232 duty when they qualify
+# for USMCA: parts that are not on the auto- or truck-parts lists, certified by the
+# importer for U.S. vehicle production or repair (U.S. notes 33(h)(i) and (p), 38(j)
+# and (k); headings 9903.94.06 and 9903.74.10). Annex I-C has its own USMCA rule.
+is_usmca_vehicle_part <- function(rates, annex_cfg) {
+  prefixes <- as.character(unlist(annex_cfg$usmca_vehicle_part_prefixes))
+  if (length(prefixes) == 0 || !'s232_annex' %in% names(rates)) {
+    return(rep(FALSE, nrow(rates)))
+  }
+  rates$s232_annex %in% c('annex_1a', 'annex_1b', 'annex_3') &
+    !coalesce(rates$heading_program, FALSE) &
+    grepl(paste0('^(', paste(prefixes, collapse = '|'), ')'), rates$hts10)
+}
+
 # Annex III goods pay a fixed total: column-1 duty plus the metals duty equals the
 # floor rate (U.S. note 16(f)). USMCA lowers the column-1 duty but not that total,
 # so the metals duty rises by the same amount. Runs right after the USMCA step;
 # the statutory column keeps the pre-USMCA rate. Rows priced by another Section
-# 232 program (auto parts) are left alone.
+# 232 program (auto parts) and USMCA vehicle parts (is_usmca_vehicle_part(), which
+# owe no Section 232 duty on the USMCA share) are left alone.
 restore_annex_3_total <- function(rates, annex_cfg, usmca_countries) {
   if (is.null(annex_cfg) || !'s232_annex' %in% names(rates)) return(rates)
   rows <- rates$s232_annex %in% 'annex_3' & rates$country %in% usmca_countries &
-    !coalesce(rates$heading_program, FALSE)
+    !coalesce(rates$heading_program, FALSE) & !is_usmca_vehicle_part(rates, annex_cfg)
   rates$rate_232[rows] <- apply_rate_semantics(
     annex_cfg$annexes$annex_3$floor_rate, 'floor_post_mfn', rates$base_rate[rows])
   rates
@@ -1055,7 +1070,8 @@ apply_section301_forced_labor <- function(rates, specs, countries) {
 
     # End-use conditional common/country exemptions use calibrated utilization
     # shares; country-specific full/FTA rules already took precedence above.
-    air_hit <- code_hit(common_air) | rule_hit('aircraft')
+    air_hit <- (code_hit(common_air) | rule_hit('aircraft')) &
+      !rates$hts10 %in% ex$no_aircraft_use_hts10
     pharma_hit <- code_hit(common_pharma) | rule_hit('pharma')
     factor <- case_when(
       air_hit ~ 1 - as.numeric(ex$aircraft_share %||% 0.90),
@@ -4032,7 +4048,10 @@ calculate_rates_for_revision <- function(
     # The metals annex duties get no USMCA relief: U.S. note 16(b) collects them
     # "in addition to any special rate of duty". So s232_usmca_eligible stays as
     # step 4 set it, from the heading programs that do exempt USMCA goods (autos,
-    # trucks and their parts); Annex I-C has its own content rule below.
+    # trucks and their parts), plus the vehicle parts that leave the metals annex
+    # for those programs by certification. Annex I-C has its own content rule below.
+    rates$s232_usmca_eligible <- coalesce(rates$s232_usmca_eligible, FALSE) |
+      is_usmca_vehicle_part(rates, annex_cfg)
 
     if (!is.null(usmca_product_shares) && nrow(usmca_product_shares) > 0) {
       # Census SPI shares: apply to all CA/MX products.

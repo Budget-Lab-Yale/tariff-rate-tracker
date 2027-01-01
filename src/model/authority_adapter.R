@@ -482,6 +482,7 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
     hts_code = unique(common$hts_code[common$condition %in% c('full', 'ex')]),
     aircraft_hts_code = unique(common$hts_code[common$condition == 'aircraft']),
     aircraft_share = as.numeric(cfg$aircraft_exempt_share %||% 0.90),
+    no_aircraft_use_hts10 = as.character(unlist(cfg$no_aircraft_use_products)),
     pharma_hts_code = unique(common$hts_code[common$condition == 'pharma']),
     pharma_share = as.numeric(cfg$pharma_exempt_share %||% 0.50),
     country_rules = country,
