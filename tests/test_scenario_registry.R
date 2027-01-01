@@ -238,7 +238,8 @@ expected_disables <- list(
   # Brazil 25%, FR 2026-14542) are baseline authorities added after the legacy
   # engine, so a "pre-2025 only" counterfactual must disable them too.
   pre_2025 = c('ieepa_reciprocal', 'ieepa_fentanyl', 'section_122', 'section_338',
-               'section_301_brazil', 'section_301_nicaragua')
+               'section_301_brazil', 'section_301_nicaragua',
+               'section_301_forced_labor')
 )
 
 for (nm in names(expected_disables)) {

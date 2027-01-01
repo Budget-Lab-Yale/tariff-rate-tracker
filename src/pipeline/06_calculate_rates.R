@@ -3908,7 +3908,10 @@ calculate_rates_for_revision <- function(
     # 6e. Recompute Annex III floor against post-MFN base_rate (same logic as 6d).
     if (!is.null(annex_cfg) && as.Date(effective_date) >= annex_cfg$effective_date &&
         's232_annex' %in% names(rates)) {
+      # heading_program rows carry an annex tag but pay another program's rate
+      # (e.g. auto and truck parts, 25%), which the metals floor must not replace.
       annex3_mask <- !is.na(rates$s232_annex) & rates$s232_annex == 'annex_3' &
+                     !coalesce(rates$heading_program, FALSE) &
                      rates$base_rate < rates$statutory_base_rate
       if (any(annex3_mask)) {
         floor_val <- annex_cfg$annexes$annex_3$floor_rate
@@ -3925,6 +3928,7 @@ calculate_rates_for_revision <- function(
           fw_countries <- unique(c(setdiff(fw_countries, 'eu'), pp$EU27_CODES %||% character(0)))
         }
         ann1c_mask <- !is.na(rates$s232_annex) & rates$s232_annex == 'annex_1c' &
+                      !coalesce(rates$heading_program, FALSE) &
                       rates$country %in% fw_countries &
                       rates$base_rate < rates$statutory_base_rate
         if (any(ann1c_mask)) {

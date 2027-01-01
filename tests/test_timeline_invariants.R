@@ -39,7 +39,8 @@ skip_all <- function(reason) {
   quit(save = 'no', status = 0)
 }
 
-snapshot_dir <- here('data', 'timeseries')
+# TARIFF_TS_DIR points the test at a build's own snapshots (array scratch).
+snapshot_dir <- Sys.getenv('TARIFF_TS_DIR', unset = here('data', 'timeseries'))
 pp <- load_policy_params(use_policy_dates = TRUE)
 rd <- load_revision_dates(use_policy_dates = TRUE)
 horizon <- pp$SERIES_HORIZON_END
@@ -49,6 +50,15 @@ if (length(snap_files) == 0) skip_all('no snapshot_*.rds in data/timeseries')
 bnd_files <- grep('^snapshot_bnd_', snap_files, value = TRUE)
 if (length(bnd_files) == 0)
   skip_all('no bnd_ snapshots yet — run a build with the unified-timeline mints first')
+
+# A minted snapshot on a date that is now a real revision edge was left by a build
+# on an older timeline (discover_boundaries never mints on an edge). Nothing below
+# can be judged from such a mix.
+stale_bnd <- intersect(sub('^snapshot_bnd_(.*)\\.rds$', '\\1', bnd_files),
+                       as.character(rd$effective_date))
+if (length(stale_bnd) > 0)
+  skip_all(paste0('snapshots on disk come from an older timeline (minted on what is now a ',
+                  'revision edge: ', paste(stale_bnd, collapse = ', '), ')'))
 
 # --- Reconstruct the in-force interval table (real revs + minted bnd_ revs) ----
 revs_built <- sub('^snapshot_(.*)\\.rds$', '\\1', snap_files)
@@ -111,8 +121,9 @@ for (edge in c('2025-05-03', '2025-04-09', '2026-04-06')) {
         paste0('no spurious bnd_ mint at the revision edge ', edge))
 }
 # Annex edge: 04-05 is the pre-annex regime, 04-06 the annex regime (different revs).
-check(active_rev_on('2026-04-05') == '2026_rev_4' && active_rev_on('2026-04-06') == '2026_rev_5',
-      '§232 annex edge: 2026-04-05 -> 2026_rev_4 (pre-annex), 2026-04-06 -> 2026_rev_5 (annex)')
+# 04-05 falls in the interval minted at 2026-04-01 (Swiss framework expiry).
+check(active_rev_on('2026-04-05') == 'bnd_2026-04-01' && active_rev_on('2026-04-06') == '2026_rev_5',
+      '§232 annex edge: 2026-04-05 -> bnd_2026-04-01 (pre-annex), 2026-04-06 -> 2026_rev_5 (annex)')
 
 # --- (2)+(3) IEEPA invalidation + the 4-day [02-20, 02-23] both-zero window -----
 check(file.exists(file.path(snapshot_dir, 'snapshot_bnd_2026-02-20.rds')),

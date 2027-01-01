@@ -391,6 +391,17 @@ check_annex_classification <- function(ts, policy_params = NULL) {
 }
 
 
+#' Countries whose duties are meant to be in `rate_301`.
+#'
+#' China, plus Nicaragua, whose Section 301 duty (U.S. note 29) shares the
+#' column. A positive `rate_301` anywhere else is reported as an anomaly.
+#'
+#' @param pp Loaded policy params, or NULL for China only
+expected_s301_countries <- function(pp = NULL) {
+  c(pp$CTY_CHINA %||% '5700', as.character(pp$section_301_nicaragua$country))
+}
+
+
 #' Build the quality-report inputs by STREAMING the per-revision snapshots,
 #' without ever materializing the combined 204M-row panel.
 #'
@@ -418,7 +429,7 @@ build_quality_inputs_streaming <- function(snapshot_dir, rev_dates, pp = NULL) {
     arrange(effective_date) %>%
     pull(revision)
   ordered <- c(ordered, setdiff(rev_ids, ordered))
-  cty_china <- if (!is.null(pp)) pp$CTY_CHINA %||% '5700' else '5700'
+  s301_countries <- expected_s301_countries(pp)
 
   # Recompute the authoritative intervals from rev_dates exactly as
   # assemble_timeseries / the daily streaming path do, and stamp them onto each
@@ -449,7 +460,7 @@ build_quality_inputs_streaming <- function(snapshot_dir, rev_dates, pp = NULL) {
     rq[[i]]    <- compute_revision_quality(snap)
     annex[[i]] <- check_annex_classification(snap, pp)
     if (all(c('rate_301', 'country') %in% names(snap))) {
-      nc <- snap %>% filter(country != cty_china & rate_301 > 0)
+      nc <- snap %>% filter(!country %in% s301_countries & rate_301 > 0)
       if (nrow(nc) > 0) nonchina[[i]] <- nc
     }
   }
@@ -541,10 +552,10 @@ write_quality_part_for_snapshot <- function(snapshot, revision, valid_from,
   snap$valid_from  <- as.Date(valid_from)
   snap$valid_until <- as.Date(valid_until)
 
-  cty_china <- if (!is.null(policy_params)) policy_params$CTY_CHINA %||% '5700' else '5700'
+  s301_countries <- expected_s301_countries(policy_params)
   non_china <- NULL
   if (all(c('rate_301', 'country') %in% names(snap))) {
-    nc <- snap %>% filter(country != cty_china & rate_301 > 0)
+    nc <- snap %>% filter(!country %in% s301_countries & rate_301 > 0)
     if (nrow(nc) > 0) non_china <- nc
   }
 
@@ -701,13 +712,13 @@ run_quality_report <- function(
     }
     message('Loaded time series: ', nrow(ts), ' rows, ',
             n_distinct(ts$revision), ' revisions')
-    cty_china <- if (!is.null(pp)) pp$CTY_CHINA %||% '5700' else '5700'
+    s301_countries <- expected_s301_countries(pp)
     inputs <- list(
       schema          = check_schema(ts),
       rev_quality     = compute_revision_quality(ts),
       annex_anomalies = check_annex_classification(ts, pp),
       non_china_301   = if (all(c('rate_301', 'country') %in% names(ts))) {
-                          ts %>% filter(country != cty_china & rate_301 > 0)
+                          ts %>% filter(!country %in% s301_countries & rate_301 > 0)
                         } else tibble(),
       n_rows          = nrow(ts),
       n_revisions     = n_distinct(ts$revision)
@@ -823,7 +834,7 @@ run_quality_report <- function(
   non_china_301 <- inputs$non_china_301
   if (nrow(non_china_301) > 0) {
     message('WARNING: ', nrow(non_china_301),
-            ' non-China rows with rate_301 > 0 (stacking excludes 301 for non-China):')
+            ' rows with rate_301 > 0 outside China and Nicaragua:')
     summary_301 <- non_china_301 %>%
       group_by(revision, country) %>%
       summarise(n = n(), mean_rate = round(mean(rate_301) * 100, 1), .groups = 'drop')
@@ -834,7 +845,7 @@ run_quality_report <- function(
     write_csv(non_china_301 %>% select(revision, hts10, country, rate_301),
               file.path(output_dir, 'non_china_301.csv'))
   } else {
-    message('All rate_301 values are zero outside China.')
+    message('All rate_301 values are zero outside China and Nicaragua.')
   }
 
   # 7. Summary metadata

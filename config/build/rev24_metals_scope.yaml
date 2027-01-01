@@ -1,0 +1,30 @@
+# HTS 2026 rev_24 rebuilt after the metals-annex corrections (PRs #51-#54 and the
+# follow-up fixes), to check them together and to serve as the release build if the
+# 2027 Basic Edition is not out.
+#
+# Expectations against vintage 2026-12-18-14 (rev_24, built from 0d72876):
+#   * actual is IDENTICAL before 2026-04-06.
+#   * On 2026-12-04 the overall rate rises by about 0.2 pp, all of it rate_232
+#     and the forced-labor duty that replaces it on goods leaving the annexes:
+#       - Canada and Mexico owe the annex duties on USMCA goods too;
+#       - goods on no annex list stop paying;
+#       - note-35 aircraft lines pay on their non-aircraft share.
+#   * From 2027-01-01: refined copper pays 15% (rate_232) and Nicaragua 10%
+#     (rate_301). One new partition starts that day.
+#   * non_china_301.csv stays absent from the quality report.
+#   * matched_imports_b equals total_imports_b on every day.
+#
+# Writes to the production root so that it can be promoted, but does not move
+# `latest`. To promote after review:
+#   Rscript scripts/publish_vintage.R --latest-only <vintage>
+model_data_root: /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker
+policy_params_path: config/policy_params.yaml
+scenarios:
+  - ec301_proposed
+  - ec301_no_deals
+  - ec301_all_deals
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true
