@@ -16,7 +16,7 @@
 #   - has_complex_rate: Flag for non-ad-valorem rates
 #   - base_rate_type: Rate-type bucket (ad_valorem/free/specific_or_compound/
 #     other) — an EXPOSURE FLAG, not a conversion (scope decision 2026-06-10).
-#     Carried via a parallel type_stack (see below); makes visible which cells
+#     Inherited from the same legal line as base_rate; makes visible which cells
 #     the numeric base_rate silently treats as 0 (specific/compound duties).
 #   - col2_rate / col2_rate_raw / col2_rate_type: the HTSUS **column 2** rate,
 #     parsed by the same parse_rate() / classify_rate_type() pair and under the
@@ -84,19 +84,11 @@ parse_products <- function(json_path,
   # non-standard indent jumps), inherited rates could be wrong. No validation
   # pass currently checks for these anomalies.
   #
-  # base_rate: only a line whose rate PARSES is a source. A specific/compound
-  # parent — whose rate is NA — is skipped and never clears deeper levels, so a
-  # suffix can inherit a STALE numeric from a prior sibling subtree (the known,
-  # parity-gated stale-sibling bug, todo.md).
-  rate_parent <- nearest_parent_line(indent, !is.na(own_rate) | own_rate_is_simple)
-
-  # base_rate_type (exposure flag): ANY legal line (non-empty general) is a
-  # source, as in extract_usmca_eligibility(), so it reflects the TRUE nearest
-  # legal parent. Where the two disagree (base_rate_type ==
-  # 'specific_or_compound' but base_rate is a non-NA inherited number) is exactly
-  # where the stale-sibling bug bites — the flag surfaces it without changing any
-  # rate number.
-  type_parent <- nearest_parent_line(indent, !general_is_blank)
+  # base_rate and base_rate_type: ANY legal line (non-empty general) is a source,
+  # as in extract_usmca_eligibility(). A suffix under a specific/compound line
+  # therefore gets that line's rate, which is NA (0 downstream) and typed
+  # 'specific_or_compound', never the rate of a neighboring line.
+  rate_parent <- nearest_parent_line(indent, !general_is_blank)
 
   # Column 2: ANY legal column-2 line (non-empty `other`) is a source for both
   # the numeric and the type, so the two can never disagree. A specific/compound
@@ -105,10 +97,10 @@ parse_products <- function(json_path,
   col2_parent <- nearest_parent_line(indent, !other_is_blank)
 
   inherits_rate <- is.na(own_rate) & general_is_blank & !is.na(rate_parent)
-  inherits_type <- is.na(own_type) & general_is_blank & !is.na(type_parent)
+  inherits_type <- is.na(own_type) & general_is_blank & !is.na(rate_parent)
   inherits_col2 <- other_is_blank & !is.na(col2_parent)
   base_rate      <- if_else(inherits_rate, own_rate[rate_parent], own_rate)
-  base_rate_type <- if_else(inherits_type, own_type[type_parent], own_type)
+  base_rate_type <- if_else(inherits_type, own_type[rate_parent], own_type)
   col2_rate      <- if_else(inherits_col2, own_col2_rate[col2_parent], own_col2_rate)
   col2_rate_type <- if_else(inherits_col2, own_col2_type[col2_parent], own_col2_type)
 
@@ -141,7 +133,7 @@ parse_products <- function(json_path,
     n_ch99_refs = lengths(ch99_refs),
     is_8digit_line = is_8digit_line[is_product]
   )
-  n_inherited <- sum(inherits_rate[is_product])
+  n_inherited <- sum((inherits_rate & !is.na(base_rate))[is_product])
 
   # Post-pass: keep 8-digit lines only when they are LEAVES (no 10-digit
   # statistical children in this revision). An 8-digit parent with children
@@ -160,13 +152,6 @@ parse_products <- function(json_path,
   message('  With complex rates: ', sum(products$has_complex_rate))
   message('  Specific/compound (exposure flag): ',
           sum(products$base_rate_type == 'specific_or_compound', na.rm = TRUE))
-  # Diagnostic for the parity-gated stale-sibling bug: cells the robust
-  # type_stack marks specific/compound but whose base_rate inherited a non-NA
-  # number off rate_stack (a stale sibling rate). Zero today would be ideal.
-  n_stale_sibling <- sum(products$base_rate_type == 'specific_or_compound' &
-                           !is.na(products$base_rate), na.rm = TRUE)
-  message('  Stale-sibling suspects (spec/compound w/ non-NA base_rate): ',
-          n_stale_sibling)
   message('  Inherited parent rate: ', n_inherited, ' (',
           round(n_inherited / nrow(products) * 100, 1), '%)')
   message('  With NA base_rate: ', sum(is.na(products$base_rate)))

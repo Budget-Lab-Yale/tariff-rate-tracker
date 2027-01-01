@@ -355,13 +355,13 @@ Validity windows are read **per revision from each archive's own heading text** 
 | `specific_or_compound` | `$1.50/doz`, `2.4¢/kg`, `$1.035/kg + 17%` | NA → 0 (**understated**) |
 | `other` | `2.6% on the movement + 3.5% on the battery`, legal-text duties | NA → 0 |
 
-**Inheritance / known bug interaction:** `base_rate_type` rides a **parallel `type_stack`** in `04_parse_products.R` that resets on ANY legal line (mirroring `special_stack` in `extract_usmca_eligibility()`), NOT the `rate_stack` used for the numeric `base_rate`. `rate_stack` only pushes when a rate parses, so a specific/compound parent never pushes and a statistical suffix can inherit a **stale numeric rate from a prior sibling subtree** (the parity-gated stale-sibling bug, todo.md). The two stacks disagree exactly at those cells: `base_rate_type == 'specific_or_compound'` while `base_rate` is a non-NA inherited number. `parse_products()` logs the count ("Stale-sibling suspects"); on rev_9 it is ~1,100 pairs. The flag **surfaces** this without changing any rate number — fixing the numeric inheritance is a separate parity-gated task.
+**Inheritance:** a statistical suffix (empty `general` field) takes both its `base_rate` and its `base_rate_type` from the nearest legal line above it. Under a specific or compound line the rate is therefore NA → 0, like that line's own. Until 2027-01-01 the numeric rate skipped any line that did not parse, so such a suffix took the rate of a neighboring line instead: about 850 codes in every revision carried a borrowed nonzero rate (for example beef of 0201.30.50 at 26.4%, avocados at 29.8%).
 
 **Surfaces:** `pct_pairs_specific_or_compound` (unweighted) in `compute_revision_quality()`; `base_rate_type` in `data/processed/products_raw.csv`; `mfn_rate_type` in the `export_statutory_rates()` CSV. A stale product cache lacking the column fails loud via `read_products_cache()` (regenerate with `scripts/refresh_product_caches.R`).
 
 **Zero rate-number change:** adding the flag leaves `base_rate` and all computed rates byte-identical (verified on rev_9). Value-weighted exposure share is deferred to `src/diagnostics.R` (next cluster build).
 
-**Implementation:** `classify_rate_type()` / `read_products_cache()` in `src/core/helpers.R`; `type_stack` in `src/pipeline/04_parse_products.R`; `build_rate_grid()` in `src/model/rate_schema.R`; `compute_revision_quality()` in `src/io/quality_report.R`; `export_statutory_rates()` in `tools/generate_etrs_config.R`.
+**Implementation:** `classify_rate_type()` / `read_products_cache()` in `src/core/helpers.R`; inheritance in `src/pipeline/04_parse_products.R`; `build_rate_grid()` in `src/model/rate_schema.R`; `compute_revision_quality()` in `src/io/quality_report.R`; `export_statutory_rates()` in `tools/generate_etrs_config.R`.
 
 ## 20. Column 2 Base Rates for Non-NTR Origins (GN 3(b))
 
@@ -401,10 +401,9 @@ Congress or GN 3(b) amendment.
 `col2_rate_raw` / `col2_rate_type` using the same `parse_rate()` /
 `classify_rate_type()` pair as the general rate. Column-2 inheritance for
 statistical suffixes rides a **single** stack that pushes on any legal column-2
-line, so — unlike `base_rate` — it does **not** reproduce the stale-sibling
-inheritance bug described in §19: a specific/compound column-2 parent correctly
-shadows a shallower numeric instead of letting a suffix inherit a stale sibling
-rate.
+line, as the column-1 one does (§19): a specific/compound column-2 parent
+shadows a shallower numeric instead of letting a suffix inherit a neighboring
+line's rate.
 
 **Coverage of the `other` field (checked, not assumed).** On 2026 rev_9, 23,525 of
 23,568 product lines carry a column-2 rate after inheritance; 39 carry neither a
