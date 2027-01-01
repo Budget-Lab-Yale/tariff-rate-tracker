@@ -1143,7 +1143,8 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       # exactly as the calc did, then scope to the surcharge's annexes via the tier map.
       deriv_by_type <- if (!is.null(deriv) && nrow(deriv) > 0) split(deriv$hts_prefix, deriv$derivative_type) else list()
       # A new code stays a derivative of the same metal as the RETIRED code it replaced.
-      replaced <- hts10_predecessors(hts, transfers) %>% filter(!predecessor %in% hts)
+      replaced <- hts10_predecessors(hts, transfers)
+      replaced <- replaced[!replaced$predecessor %in% hts, ]
       prim_by_type  <- list(steel = cc$STEEL_CHAPTERS, aluminum = cc$ALUM_CHAPTERS, copper = cc$COPPER_CHAPTERS)
       for (sc in (annex_cfg$country_surcharges %||% list())) {
         rate_s <- suppressWarnings(as.numeric(sc$rate))
