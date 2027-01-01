@@ -87,7 +87,7 @@ ok(setequal(names(pp$eu27_codes), setdiff(fl_cfg$tier_10pct_net_mfn, TW)) &&
    'country codes agree with the forced-labor tiers (EU = its 27 codes)')
 ok(isFALSE(pp$section_301_brazil$modification_2026_11$enabled),
    'baseline: Brazil modification is disabled')
-ok(identical(as.character(pp$SERIES_HORIZON_END), '2027-06-30'), 'horizon 2027-06-30')
+ok(identical(as.character(pp$SERIES_HORIZON_END), '2028-03-31'), 'horizon 2028-03-31')
 
 baseline_mints <- as.character(pp$BOUNDARY_OVERRIDES)
 ok('2027-04-01' %in% baseline_mints, 'actual: boundary list includes 2027-04-01')

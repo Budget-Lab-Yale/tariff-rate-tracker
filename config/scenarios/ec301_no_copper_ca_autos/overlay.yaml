@@ -1,0 +1,11 @@
+# ec301_proposed without the two duties that no_copper_ca_autos switches off. Keep
+# this overlay the same as that one: ec301_proposed minus this series is the effect
+# of copper and Canadian autos when the excess-capacity duties are on.
+section_232_annexes:
+  annexes:
+    annex_refined_copper:
+      rate_schedule:
+        '2027-01-01': 0.0
+        '2028-01-01': 0.0
+section_232_canada_autos:
+  effective_date: '2099-01-01'

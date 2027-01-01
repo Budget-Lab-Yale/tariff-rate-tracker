@@ -38,6 +38,35 @@ scheduled_rate <- function(schedule, effective_date) {
   rates[live][which.max(starts[live])]
 }
 
+#' Canada's higher Section 232 auto rate (proclamation of 2026-12-31).
+#'
+#' @param cfg policy_params$section_232_canada_autos
+#' @param hts10 Product codes in the revision
+#' @param effective_date Snapshot date
+#' @return NULL before the effective date; otherwise list(country, rate, vehicles,
+#'   core_parts, core_parts_us_content_share), with products as HTS-10 codes
+resolve_canada_autos <- function(cfg, hts10, effective_date) {
+  if (is.null(cfg) || is.null(effective_date) ||
+      as.Date(effective_date) < as.Date(cfg$effective_date)) return(NULL)
+  share <- cfg$core_parts_us_content_share
+  for (value in list(cfg$rate, share)) {
+    if (!is.numeric(value) || length(value) != 1L || is.na(value) || value < 0 || value > 1)
+      stop('section_232_canada_autos: rate and core_parts_us_content_share must be ',
+           'single numbers in [0, 1]')
+  }
+  listed <- read_csv_cached(here::here(cfg$products_file), comment = '#',
+                            col_types = readr::cols(.default = readr::col_character()))
+  if (!all(listed$group %in% c('vehicle', 'core_part')))
+    stop('section_232_canada_autos: unknown group in ', cfg$products_file)
+  hts10 <- unique(as.character(hts10))
+  in_group <- function(g) {
+    hts10[grepl(paste0('^(', paste(listed$hts_prefix[listed$group == g], collapse = '|'), ')'), hts10)]
+  }
+  list(country = as.character(cfg$country), rate = cfg$rate,
+       vehicles = in_group('vehicle'), core_parts = in_group('core_part'),
+       core_parts_us_content_share = share)
+}
+
 # ---- Section 301: resolve both blanket tiers into programs ------------------
 #
 # The Section 301 ADDITIVE rate (hts8 -> rate) was recomputed inside the
@@ -761,8 +790,9 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
 #
 # Rate source is the HTS — unlike solar, these headings carry the current year's
 # rate rather than a frozen Year-1 value. The config `rate_schedule` (note 41(e))
-# is the fallback for archives predating rev_16 and the forward schedule for
-# horizons past 2027-08-15.
+# is the fallback for archives predating rev_16, and steps the rate down on
+# snapshots dated after the archive: a heading that still shows an earlier step's
+# rate is out of date.
 #
 # Scope and the note-41(c) exempt roster are side-data (U.S. notes are not in the
 # JSON export); missing files fail loud rather than silently widening the duty.
@@ -771,21 +801,22 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
   if (!basis %in% c('in_quota', 'over_quota')) {
     stop("section_201.quartz.basis must be 'in_quota' or 'over_quota', got: ", basis)
   }
-  # 1. HTS first.
+  # Note 41(e) steps whose date has passed, oldest first.
+  sched <- qz$rate_schedule
+  live <- sched[as.Date(names(sched)) <= as.Date(effective_date)]
+  steps <- vapply(live, function(step) as.numeric(step[[basis]] %||% NA_real_), numeric(1))
+  scheduled <- if (length(steps) > 0) steps[[length(steps)]] else NA_real_
+
+  # HTS first, unless it shows the rate of a step that has since been replaced.
   if (!is.null(ch99_data)) {
     hts <- extract_section201_quartz_rates(ch99_data)
     if (isTRUE(hts$has_quartz)) {
-      return(if (basis == 'in_quota') hts$in_quota_rate else hts$over_quota_rate)
+      hts_rate <- if (basis == 'in_quota') hts$in_quota_rate else hts$over_quota_rate
+      replaced <- any(abs(head(steps, -1) - hts_rate) < 1e-9)
+      return(if (isTRUE(replaced)) scheduled else hts_rate)
     }
   }
-  # 2. Fall back to the note 41(e) schedule: the last step whose date has passed.
-  sched <- qz$rate_schedule
-  if (is.null(sched) || length(sched) == 0) return(NA_real_)
-  starts <- as.Date(names(sched))
-  live <- which(starts <= as.Date(effective_date))
-  if (length(live) == 0) return(NA_real_)
-  step <- sched[[max(live)]]
-  as.numeric(step[[basis]] %||% NA_real_)
+  scheduled
 }
 
 .build_s201_quartz_program <- function(qz, ch99_data, effective_date) {
@@ -1075,7 +1106,7 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
     #               refined copper reads its dated rate_schedule)
     #   $floor_rate annex_3 floor scalar       (calc applies pmax(0, floor - base))
     # Date-gated to the annex era; fail-closed on an empty prefix map (mirrors the
-    # calc's old guard). UK/Russia deals + sunset stay calc-side (Slices 2b/2c).
+    # calc's old guard). UK/Russia deals stay calc-side (Slices 2b/2c).
     annex_cfg <- pp$S232_ANNEXES
     if (!is.null(annex_cfg) && !is.null(effective_date) &&
         as.Date(effective_date) >= as.Date(annex_cfg$effective_date)) {
@@ -1094,13 +1125,27 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       hts    <- as.character(products$hts10)
       transfers <- load_hts10_transfers()
       tier   <- classify_s232_annex(hts, annex_map, transfers)
+      # Temporary tiers (annex_1c, annex_3): after sunset_date their products belong
+      # to post_sunset_annex. Moving them here, before any rate is assigned, gives
+      # them that tier's flat rate, UK deal and country surcharges.
+      for (temporary in c('annex_1c', 'annex_3')) {
+        tier_cfg <- annex_cfg$annexes[[temporary]]
+        if (!is.null(tier_cfg$sunset_date) &&
+            as.Date(effective_date) > as.Date(tier_cfg$sunset_date)) {
+          tier[tier %in% temporary] <- tier_cfg$post_sunset_annex
+        }
+      }
       flat   <- c(annex_1a = as.numeric(annex_cfg$annexes$annex_1a$rate),
                   annex_1b = as.numeric(annex_cfg$annexes$annex_1b$rate),
                   annex_1c = as.numeric(annex_cfg$annexes$annex_1c$rate),
                   annex_2  = as.numeric(annex_cfg$annexes$annex_2$rate %||% 0))
       if ('annex_refined_copper' %in% tier) {
-        flat <- c(flat, annex_refined_copper = scheduled_rate(
-          annex_cfg$annexes$annex_refined_copper$rate_schedule, effective_date))
+        refined_copper_rate <- scheduled_rate(
+          annex_cfg$annexes$annex_refined_copper$rate_schedule, effective_date)
+        flat <- c(flat, annex_refined_copper = refined_copper_rate)
+        # No duty in force (a scenario switched it off): out of Section 232 scope,
+        # so the lines do not escape the overlays that exclude 232 goods.
+        if (refined_copper_rate == 0) tier[tier %in% 'annex_refined_copper'] <- NA
       }
       flat_rate <- unname(flat[tier])                       # NA for annex_3 / unclassified
       keept <- !is.na(tier)      & !duplicated(hts)
@@ -1194,6 +1239,9 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
         country_overrides = .ovs,
         aircraft_utilization = .resolve_s122_gn6_utilization())
     }
+
+    section_232$canada_autos <- resolve_canada_autos(
+      pp$section_232_canada_autos, products$hts10, effective_date)
 
     # Heading activation is revision-resolved policy data, not calculator state.
     heading_gates <- compute_heading_gates(

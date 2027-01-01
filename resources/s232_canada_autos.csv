@@ -1,0 +1,41 @@
+# Annex to the proclamation of 2026-12-31, "Strengthening Actions Taken to Adjust
+# Imports of Automobiles and Their Parts into the United States": passenger
+# vehicles (clause 1) and core automobile parts (clause 2) of Canada at 35%.
+# One deliberate narrowing: the annex lists all of 8507.60 (lithium-ion
+# batteries); 8507.60.0030, stationary energy storage systems, is left out because
+# it is not an automobile part (statutory_deviations.md, P5).
+hts_prefix,group
+87032201,vehicle
+87032301,vehicle
+87032401,vehicle
+87033101,vehicle
+87033201,vehicle
+87033301,vehicle
+87034000,vehicle
+87035000,vehicle
+87036000,vehicle
+87037000,vehicle
+87038000,vehicle
+87039001,vehicle
+84073100,core_part
+840732,core_part
+840733,core_part
+840734,core_part
+84082020,core_part
+8507600010,core_part
+8507600090,core_part
+87060003,core_part
+87060005,core_part
+87060015,core_part
+87060025,core_part
+870710,core_part
+8707905020,core_part
+8707905040,core_part
+8707905060,core_part
+8707905080,core_part
+87084011,core_part
+87085051,core_part
+87085061,core_part
+87088013,core_part
+87088016,core_part
+87089450,core_part

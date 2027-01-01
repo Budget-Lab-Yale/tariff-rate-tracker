@@ -1,0 +1,23 @@
+# Excess-capacity Section 301 tariffs with and without the refined-copper and
+# Canadian-auto duties. One vintage, series through 2028-03-31; the model solves
+# at 2028-01-01, when refined copper reaches 30%.
+#   actual                    - current law, with copper and Canadian autos
+#   ec301_proposed            - actual plus the proposed duties from 2027-04-01
+#   no_copper_ca_autos        - actual without copper and Canadian autos
+#   ec301_no_copper_ca_autos  - ec301_proposed without copper and Canadian autos
+# Expectations:
+#   * before 2027-04-01 each ec301 series equals its counterpart without the duties.
+#   * before 2027-01-01 all four are identical.
+#   * 2028-01-01 also moves the temporary metals tiers (Annex I-C, III) to I-B.
+# PRELIMINARY while the Canadian start date (2027-01-08) is assumed.
+model_data_root: /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker/.validation/s301ec-copper-ca
+policy_params_path: config/policy_params.yaml
+scenarios:
+  - ec301_proposed
+  - no_copper_ca_autos
+  - ec301_no_copper_ca_autos
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true

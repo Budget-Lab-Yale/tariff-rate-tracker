@@ -1,0 +1,4 @@
+kind: scenario
+extends: ec301_proposed
+description: 'Proposed Section 301 excess-capacity duties, without the refined-copper Section 232 duty or the 35% Canadian auto duty'
+publish: false

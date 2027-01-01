@@ -107,6 +107,17 @@ check(identical(as.Date(p_on$active$until), as.Date('2030-08-15')),
 check(all(c('1220', '2010') %in% p_on$country_scope$exclude),
       'program country_scope excludes the note 41(c) roster')
 
+cat('\n--- yearly step-down after the archive date ---\n')
+rate_on <- function(d, qz_cfg = qz) resolve_rate(suppressMessages(.build_s201_quartz_program(
+  qz_cfg, filter_active_ch99(ch17, as.Date(d)), as.Date(d)))$rate)$value
+check(isTRUE(all.equal(c(rate_on('2027-08-14'), rate_on('2027-08-15'), rate_on('2028-08-15')),
+                       c(0.25, 0.23, 0.21))),
+      'an archive that still shows 25% steps to 23% on 2027-08-15 and 21% on 2028-08-15')
+amended <- qz
+amended$rate_schedule[['2026-08-15']]$in_quota <- 0.30
+check(isTRUE(all.equal(rate_on('2027-08-15', amended), 0.25)),
+      'an HTS rate that matches no earlier step wins over the schedule')
+
 cat('\n--- boundaries: the quartz turn-on mints from the program window ---\n')
 spec <- authority_spec(
   authority = 'section_201', active = list(from = NA, until = NA),
