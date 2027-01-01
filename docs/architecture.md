@@ -62,7 +62,6 @@ src/
 ```
   write_output.R        write_build_output(): CSV + parquet, routed through output_paths.R.
   output_paths.R        Single source of truth for the output directory layout (actual/ + scenarios/).
-  publish_git.R         --publish-git: dated public outputs into release/.
   build_import_weights.R Census import weights (HS10 x country x GTAP) for weighted ETRs.
 ```
 
@@ -134,7 +133,7 @@ HTS JSON archives
        |
        +--> 09_daily_series   -->  daily aggregates (overall, by country, by authority) + weighted ETR
        +--> quality_report    -->  schema/revision/anomaly diagnostics
-       +--> publish (array flow / --publish-git) --> dated vintage / release/
+       +--> publish (array flow) --> dated vintage --> GitHub Release (by hand)
 ```
 
 ## Module dependencies

@@ -7,7 +7,8 @@
 # The release asset is tariff-rate-tracker_<vintage>.zip: the whole vintage
 # folder (<model_data_root>/<vintage>/) under a top-level <vintage>/ directory,
 # the same layout as releases v1.0-v1.2. manifest.json's repo_root is reduced to
-# the repo name so no server path is published.
+# the repo name and paths under it are made relative; the script stops if any
+# file in the zip still holds a server path.
 #
 # --scenarios limits which scenarios/<name>/ folders are published (the `actual`
 # series always is). A vintage can hold scenarios that were never made public;
@@ -121,7 +122,9 @@ done
 mkdir "$WORK/$VINTAGE"
 excluded_json=$(printf '%s\n' "${EXCLUDED[@]}" | jq -R . | jq -s 'map(select(. != ""))')
 jq --argjson excluded "$excluded_json" '
-  .repo_root |= (split("/") | last)
+  (.repo_root + "/") as $root
+  | .repo_root |= (split("/") | last)
+  | walk(if type == "string" then ltrimstr($root) else . end)
   | .files |= map(select(.path as $p | all($excluded[]; . as $name | $p | startswith("scenarios/" + $name + "/") | not)))
   | reduce $excluded[] as $name (.; del(.series["scenarios/" + $name]))
 ' "$MANIFEST" > "$WORK/$VINTAGE/manifest.json"
@@ -136,6 +139,14 @@ for name in "${EXCLUDED[@]}"; do
     die "left-out scenario '$name' still appears in the zip or its manifest"
   fi
 done
+# No server path may be published. rds and gz members are compressed, so look
+# inside them too (gzip -dcf passes uncompressed files through unchanged).
+SERVER_PATHS="$(dirname "$MODEL_DATA_ROOT")|$(dirname "$(jq -r '.repo_root' "$MANIFEST")")|/nfs/|/home/"
+while IFS= read -r member; do
+  # Count, not `grep -q`: an early exit would trip pipefail and hide the match.
+  hits=$(unzip -p "$ZIP" "$member" | gzip -dcf 2>/dev/null | grep -caE "$SERVER_PATHS" || true)
+  [ "$hits" -eq 0 ] || die "a server path appears in $member; fix it before publishing"
+done < <(unzip -Z1 "$ZIP" | grep -v '/$')
 zip_bytes=$(stat -c %s "$ZIP")
 [ "$zip_bytes" -lt "$GITHUB_ASSET_LIMIT_BYTES" ] || die "zip is $zip_bytes bytes, over GitHub's 2 GiB asset limit"
 echo "Built $(basename "$ZIP"): $n_zipped files, $((zip_bytes / 1048576)) MiB"
