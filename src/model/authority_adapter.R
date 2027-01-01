@@ -790,8 +790,9 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
 #
 # Rate source is the HTS — unlike solar, these headings carry the current year's
 # rate rather than a frozen Year-1 value. The config `rate_schedule` (note 41(e))
-# is the fallback for archives predating rev_16 and the forward schedule for
-# horizons past 2027-08-15.
+# is the fallback for archives predating rev_16, and steps the rate down on
+# snapshots dated after the archive: a heading that still shows an earlier step's
+# rate is out of date.
 #
 # Scope and the note-41(c) exempt roster are side-data (U.S. notes are not in the
 # JSON export); missing files fail loud rather than silently widening the duty.
@@ -800,21 +801,22 @@ build_s301_tiers <- function(ch99_data, effective_date, pp) {
   if (!basis %in% c('in_quota', 'over_quota')) {
     stop("section_201.quartz.basis must be 'in_quota' or 'over_quota', got: ", basis)
   }
-  # 1. HTS first.
+  # Note 41(e) steps whose date has passed, oldest first.
+  sched <- qz$rate_schedule
+  live <- sched[as.Date(names(sched)) <= as.Date(effective_date)]
+  steps <- vapply(live, function(step) as.numeric(step[[basis]] %||% NA_real_), numeric(1))
+  scheduled <- if (length(steps) > 0) steps[[length(steps)]] else NA_real_
+
+  # HTS first, unless it shows the rate of a step that has since been replaced.
   if (!is.null(ch99_data)) {
     hts <- extract_section201_quartz_rates(ch99_data)
     if (isTRUE(hts$has_quartz)) {
-      return(if (basis == 'in_quota') hts$in_quota_rate else hts$over_quota_rate)
+      hts_rate <- if (basis == 'in_quota') hts$in_quota_rate else hts$over_quota_rate
+      replaced <- any(abs(head(steps, -1) - hts_rate) < 1e-9)
+      return(if (isTRUE(replaced)) scheduled else hts_rate)
     }
   }
-  # 2. Fall back to the note 41(e) schedule: the last step whose date has passed.
-  sched <- qz$rate_schedule
-  if (is.null(sched) || length(sched) == 0) return(NA_real_)
-  starts <- as.Date(names(sched))
-  live <- which(starts <= as.Date(effective_date))
-  if (length(live) == 0) return(NA_real_)
-  step <- sched[[max(live)]]
-  as.numeric(step[[basis]] %||% NA_real_)
+  scheduled
 }
 
 .build_s201_quartz_program <- function(qz, ch99_data, effective_date) {

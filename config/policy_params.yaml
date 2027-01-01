@@ -83,9 +83,9 @@ eu27_codes:
 #
 # Unlike solar, these headings carry the CURRENT year's rate, so the rate is
 # read from the HTS by extract_section201_quartz_rates() and `rate_schedule`
-# below is only the forward step-down from note 41(e) — used when the series
-# horizon runs past 2027-08-15, and as the fallback for archives that predate
-# rev_16. Rates step on August 15 each year.
+# below is only the forward step-down from note 41(e) — used once a snapshot is
+# dated past the step the archive shows, and as the fallback for archives that
+# predate rev_16. Rates step on August 15 each year.
 #
 # TRQ TREATMENT — the tracker carries ONE statutory rate per line, so it models
 # the IN-QUOTA rate. The quota (13,006,426 m²/yr, 3,251,606 per quarter, growing

@@ -327,8 +327,8 @@ Phase-1 1a–1e) is in the archive todo. Still open:
   entry data / industry estimates. Side gap: should the KORUS FTA exemption
   apply to the 9903.82.x annex independent of (r) certification? Own scoping
   pass.
-- [ ] **Annex III sunset (Dec 2027 → I-B rate):** logic in place; needs a
-  future HTS revision to test.
+- [x] **Annex III and I-C sunset (Dec 2027 → I-B rate):** in the series since the
+  horizon moved to 2028-03-31; `tests/test_s232_annex_sunset.R`.
 - [x] **FIXED 2026-12-31 (deviation U8).** **Floor-country civil-aircraft §232 annex exemption was applied full-line
   (step 7c):** EU/KR/CH each get the 553-line `civil_aircraft` list of
   `floor_exempt_products.csv` zeroed on the metals annex for every import,
