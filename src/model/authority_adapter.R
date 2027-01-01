@@ -1104,7 +1104,7 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
     #               refined copper reads its dated rate_schedule)
     #   $floor_rate annex_3 floor scalar       (calc applies pmax(0, floor - base))
     # Date-gated to the annex era; fail-closed on an empty prefix map (mirrors the
-    # calc's old guard). UK/Russia deals + sunset stay calc-side (Slices 2b/2c).
+    # calc's old guard). UK/Russia deals stay calc-side (Slices 2b/2c).
     annex_cfg <- pp$S232_ANNEXES
     if (!is.null(annex_cfg) && !is.null(effective_date) &&
         as.Date(effective_date) >= as.Date(annex_cfg$effective_date)) {
@@ -1123,6 +1123,16 @@ build_authority_specs <- function(products, ch99_data, ieepa_rates, usmca,
       hts    <- as.character(products$hts10)
       transfers <- load_hts10_transfers()
       tier   <- classify_s232_annex(hts, annex_map, transfers)
+      # Temporary tiers (annex_1c, annex_3): after sunset_date their products belong
+      # to post_sunset_annex. Moving them here, before any rate is assigned, gives
+      # them that tier's flat rate, UK deal and country surcharges.
+      for (temporary in c('annex_1c', 'annex_3')) {
+        tier_cfg <- annex_cfg$annexes[[temporary]]
+        if (!is.null(tier_cfg$sunset_date) &&
+            as.Date(effective_date) > as.Date(tier_cfg$sunset_date)) {
+          tier[tier %in% temporary] <- tier_cfg$post_sunset_annex
+        }
+      }
       flat   <- c(annex_1a = as.numeric(annex_cfg$annexes$annex_1a$rate),
                   annex_1b = as.numeric(annex_cfg$annexes$annex_1b$rate),
                   annex_1c = as.numeric(annex_cfg$annexes$annex_1c$rate),

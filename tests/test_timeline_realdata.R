@@ -97,6 +97,7 @@ if (have_ch99) {
   config_derived <- c('2025-03-12', '2025-11-14', '2026-02-20', '2026-04-01',
                       '2026-07-22', '2026-07-31',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
+                      if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-08-15')) '2027-08-15',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-08')) '2027-01-08',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-04-01')) '2027-04-01')

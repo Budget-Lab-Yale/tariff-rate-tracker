@@ -3588,30 +3588,6 @@ calculate_rates_for_revision <- function(
         rates$rate_232 <- if_else(hit, newr, rates$rate_232)
       }
 
-      # Annex III / I-C sunset: after sunset_date, temporary products move to I-B rate
-      # (%in%, not ==: s232_annex is NA on non-annex rows, and == would make
-      # their rate_232 NA.)
-      sunset <- annex_cfg$annexes$annex_3$sunset_date
-      if (!is.null(sunset) && as.Date(effective_date) > as.Date(sunset)) {
-        rates <- rates %>%
-          mutate(
-            rate_232 = if_else(s232_annex %in% 'annex_3',
-                                annex_cfg$annexes$annex_1b$rate, rate_232),
-            s232_annex = if_else(s232_annex == 'annex_3', 'annex_1b', s232_annex)
-          )
-        message('  Annex III sunset: reclassified to I-B')
-      }
-      sunset_1c <- annex_cfg$annexes$annex_1c$sunset_date
-      if (!is.null(sunset_1c) && as.Date(effective_date) > as.Date(sunset_1c)) {
-        rates <- rates %>%
-          mutate(
-            rate_232 = if_else(s232_annex %in% 'annex_1c',
-                                annex_cfg$annexes$annex_1b$rate, rate_232),
-            s232_annex = if_else(s232_annex == 'annex_1c', 'annex_1b', s232_annex)
-          )
-        message('  Annex I-C sunset: reclassified to I-B')
-      }
-
       # Update statutory_rate_232 to reflect annex overrides
       rates <- rates %>%
         mutate(statutory_rate_232 = if_else(!is.na(s232_annex), rate_232, statutory_rate_232))
