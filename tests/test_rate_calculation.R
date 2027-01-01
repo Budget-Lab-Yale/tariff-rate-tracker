@@ -649,7 +649,7 @@ run_test('classify_rate_type: buckets', {
   stopifnot(identical(v, c('free', 'ad_valorem', 'specific_or_compound', NA_character_)))
 })
 
-run_test('parse_products: base_rate_type inheritance + stale-sibling flag', {
+run_test('parse_products: a suffix takes the rate and type of its own legal line', {
   # Fixture hierarchy (parents drop out; only 10-digit suffixes + 8-digit leaves
   # survive). '1806.20' is a 6-digit heading: it seeds the stacks but is not a
   # product row.
@@ -658,7 +658,7 @@ run_test('parse_products: base_rate_type inheritance + stale-sibling flag', {
     make_hts_item('1806.20.10',    general = '',                indent = 1),  # empty sub-line
     make_hts_item('1806.20.10.00', general = '',                indent = 2),  # CONTROL suffix
     make_hts_item('1806.20.20',    general = '$1.035/kg + 17%', indent = 1),  # compound sub-line
-    make_hts_item('1806.20.20.10', general = '',                indent = 2),  # STALE-SIBLING suffix
+    make_hts_item('1806.20.20.10', general = '',                indent = 2),  # suffix of a compound line
     make_hts_item('1806.90.00',    general = '$2/kg',           indent = 0)   # compound LEAF (8-digit)
   )
   tmp <- tempfile(fileext = '.json')
@@ -668,7 +668,7 @@ run_test('parse_products: base_rate_type inheritance + stale-sibling flag', {
   bt <- setNames(p$base_rate_type, p$hts10)
   br <- setNames(p$base_rate, p$hts10)
 
-  # Control: suffix under an ad valorem heading inherits ad_valorem; both stacks agree.
+  # Control: suffix under an ad valorem heading inherits its rate and type.
   stopifnot(bt[['1806201000']] == 'ad_valorem')
   stopifnot(abs(br[['1806201000']] - 0.05) < 1e-10)
 
@@ -676,12 +676,10 @@ run_test('parse_products: base_rate_type inheritance + stale-sibling flag', {
   stopifnot(bt[['1806900000']] == 'specific_or_compound')
   stopifnot(is.na(br[['1806900000']]))
 
-  # Stale-sibling case: the robust type_stack correctly marks the suffix under
-  # the compound parent as specific_or_compound, while the numeric base_rate
-  # inherited a STALE 5% from the ad valorem heading (rate_stack skipped the
-  # compound parent). This divergence is the parity-gated bug the flag surfaces.
+  # Suffix under the compound line: same type and NA rate as that line, not the
+  # 5% of the ad valorem heading above it.
   stopifnot(bt[['1806202010']] == 'specific_or_compound')
-  stopifnot(abs(br[['1806202010']] - 0.05) < 1e-10)  # stale numeric — documented, not fixed here
+  stopifnot(is.na(br[['1806202010']]))
 })
 
 run_test('nearest_parent_line: sources clear deeper levels, non-sources do not', {
@@ -691,7 +689,7 @@ run_test('nearest_parent_line: sources clear deeper levels, non-sources do not',
   stopifnot(identical(nearest_parent_line(indent, all_lines),
                       c(NA, 1L, 2L, 1L, 4L, NA)))
   # Line 4 is not a source: it leaves line 2 in place, so line 5 (its child)
-  # inherits from the earlier subtree. base_rate relies on this (stale-sibling).
+  # inherits from the earlier subtree.
   skip_line4 <- replace(all_lines, 4, FALSE)
   stopifnot(identical(nearest_parent_line(indent, skip_line4),
                       c(NA, 1L, 2L, 1L, 2L, NA)))
@@ -741,7 +739,7 @@ run_test('parse_products: column 2 parsed from `other` with S2 typing', {
 
   # Specific column-2 parent shadows the ad-valorem heading: NA numeric (S2 ->
   # 0 downstream) but an honest type. The single col2 stack pushes on ANY legal
-  # column-2 line, so unlike base_rate there is no stale-sibling inheritance.
+  # column-2 line, as the base_rate one does on column 1.
   stopifnot(is.na(c2[['1806201000']]))
   stopifnot(ct[['1806201000']] == 'specific_or_compound')
 
