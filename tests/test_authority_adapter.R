@@ -217,6 +217,9 @@ cat('\n--- Annex era: UK qualifying-content blend + third-country surcharge shar
 load_annex_products <- function(effective_date, path) tibble::tibble(hts_prefix = '72')
 load_232_derivative_products <- function(effective_date = NULL) NULL
 load_hts10_transfers <- function() NULL
+hts10_predecessors <- function(codes, transfers) {
+  data.frame(hts10 = character(0), predecessor = character(0))
+}
 classify_s232_annex <- function(hts, annex_map, transfers) {
   c('7208100000' = 'annex_1a', '7326908688' = 'annex_1b',
     '7601103000' = 'annex_1a', '8483904000' = 'annex_1b',

@@ -1,0 +1,38 @@
+# 2027 Basic Edition ingest validation: does the 2027 edition assemble, and does
+# the series move only where it should?
+#
+# The edition (effective 2027-01-01) carries the January 484(f) statistical
+# update (64 ten-digit codes discontinued, 122 established, no HTS8 change),
+# moves the Nicaragua Section 301 heading 9903.89.01 from +0% to +10%, and
+# applies the last staged cuts in the special column. It does NOT codify the
+# refined-copper Section 232 duty (heading 9903.82.27), which stays modeled from
+# the 2026-12-30 proclamation.
+#
+# Compare with a vintage built from the same code WITHOUT this edition. The
+# shared vintage 2026-12-31-21 predates PR #57, so against it the two groups in
+# that PR (USMCA goods of heading 8708; 8507.60.0030) also move, from 2026-04-06.
+#
+# Expectations, apart from those two groups:
+#   * IDENTICAL before 2027-01-01.
+#   * One new snapshot partition, 2027_basic from 2027-01-01; the bnd_2027-01-01
+#     mint disappears (now a real revision edge).
+#   * From 2027-01-01, rates are unchanged on every code in both editions, and
+#     each new code carries the rate of the code it replaces. Weighted rates
+#     move only through how trade is split across the new codes.
+#   * From 2026-07-01, codes renumbered then or later also take the measured
+#     civil-aircraft share of the code they replaced, not a chapter average.
+#   * Known exception: infant formula, 1901.10.16.20/.40, shows a 17.5% base rate
+#     (0% before the split). Its parent's rate is compound ($1.035/kg + 14.9%), so
+#     the parser takes a neighboring line's rate: the stale-sibling bug in todo.md.
+# Any other rate difference on a code in both editions is worth stopping for.
+#
+# Validation root; does not move `latest`.
+#   bash scripts/submit_build_array.sh --config config/build/basic2027_ingest.yaml
+model_data_root: /nfs/roberts/project/pi_nrs36/shared/model_data/Tariff-Rate-Tracker/.validation/basic2027-ingest
+policy_params_path: config/policy_params.yaml
+scenarios: []
+use_hts_dates: false
+weight_mode: required
+update_latest: false
+allow_partial: false
+verify: true

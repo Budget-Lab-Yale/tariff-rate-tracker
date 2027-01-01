@@ -19,7 +19,8 @@
 # revision edge.
 # 2026-11-10 (§301 cranes/chassis turn-on under rev_10-rev_22 text) is no longer a
 # boundary: HTS 2026 rev_23 (effective 2026-11-10) moved that turn-on to 2027-01-10,
-# so 2026-11-10 is now a real revision edge. 2027-01-10 lies past the horizon.
+# so 2026-11-10 is now a real revision edge. 2027-01-10 mints, owner 2027_basic.
+# 2027-01-01 (refined-copper §232 and Nicaragua §301) is 2027_basic's own edge.
 # Edge-coincident boundaries that must NOT mint: 2025-05-03 (auto parts = rev_11
 # edge), 2025-04-09 (Phase-1 country rates = rev_8 edge), 2026-04-06 (§232 annex =
 # 2026_rev_5 edge). S122 and Swiss expiries mint on their first dead days.
@@ -99,6 +100,9 @@ check(!('2026-09-29' %in% emitted) &&
 check(!('2026-12-04' %in% emitted) &&
         any(rd$effective_date == as.Date('2026-12-04')),
       'Polysilicon Section 232 date (2026-12-04) is a real revision edge (2026_rev_24 policy date), not a duplicate boundary')
+check(!('2027-01-01' %in% emitted) &&
+        any(rd$effective_date == as.Date('2027-01-01')),
+      'Refined-copper/Nicaragua date (2027-01-01) is a real revision edge (2027_basic), not a duplicate boundary')
 check('2026-04-01' %in% emitted,
       'Swiss first-dead-day boundary (2026-04-01) is minted')
 check(identical(owner_of('2026-04-01'), '2026_rev_4'),
@@ -121,8 +125,8 @@ if (have_ch99) {
         '2026-11-10 is a real revision edge (rev_23), not a minted boundary')
   horizon <- as.Date(pp$SERIES_HORIZON_END)
   if (horizon >= as.Date('2027-01-10')) {
-    check('2027-01-10' %in% emitted && identical(owner_of('2027-01-10'), '2026_rev_23'),
-          '2027-01-10 (§301 exclusions end, cranes/chassis turn on) minted, owner 2026_rev_23')
+    check('2027-01-10' %in% emitted && identical(owner_of('2027-01-10'), '2027_basic'),
+          '2027-01-10 (§301 exclusions end, cranes/chassis turn on) minted, owner 2027_basic')
   } else {
     check(!('2027-01-10' %in% emitted), '2027-01-10 lies past the horizon and is not minted')
   }
@@ -136,7 +140,7 @@ if (have_ch99) {
   # On the production grid exactly these boundaries are mintable (incl. the
   # two Ch99 rate-less heading expiries 2025-06-01 / 2025-09-01).
   #
-  # Five dates are deliberately NOT here, all the same pattern: policy-dating a
+  # Six dates are deliberately NOT here, all the same pattern: policy-dating a
   # revision to its duty's legal turn-on makes that date a real revision edge, so
   # discover_boundaries drops the mint (owner_of returns NA on edges) and the
   # revision's own snapshot owns the date.
@@ -150,13 +154,15 @@ if (have_ch99) {
   #                                               until rev_20 codified it
   #   2026-12-04  rev_24 (polysilicon §232)    — minted from boundary_overrides
   #                                               until rev_24 codified it
-  # All five remain listed in boundary_overrides; that is harmless and is the
+  #   2027-01-01  2027_basic (Nicaragua §301   — minted from boundary_overrides
+  #               codified; refined copper       until the 2027 edition; copper
+  #               still from config)             is still not in the HTS
+  # All six remain listed in boundary_overrides; that is harmless and is the
   # established convention (2026-07-24 has been listed since rev_13 landed).
   expected <- c('2025-03-12', '2025-06-01', '2025-09-01', '2025-11-14',
                 '2026-02-20', '2026-04-01', '2026-07-22',
                 '2026-07-31',
-                # Refined-copper §232 turn-on (15%); its 2028-01-01 step to 30%.
-                if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-01')) '2027-01-01',
+                # Refined-copper §232 step from 15% to 30%.
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-10')) '2027-01-10',
                 if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',

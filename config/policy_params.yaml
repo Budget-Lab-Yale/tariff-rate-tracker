@@ -516,7 +516,7 @@ section_232_annexes:
     # USMCA relief. The duty is on FULL value, so this is an annex tier and not
     # a section_232_headings program (any heading program whose name contains
     # "copper" is scaled by copper content). Keyed by the first day each rate
-    # applies. Not yet in any HTS archive: check against the 2027 Basic Edition.
+    # applies. Not in the 2027 Basic Edition: check against its first revision.
     annex_refined_copper:
       label: 'Refined copper and copper alloys, unwrought'
       rate_schedule:
@@ -1458,7 +1458,8 @@ series_horizon:
 # annex_refined_copper), and 2028-01-01 its step from 15% to 30%, past the
 # current horizon. The Nicaragua §301 duty steps on the same two dates
 # (section_301_nicaragua). All are config-driven with no Ch99 offset; the
-# adapter reads each schedule as of the snapshot date.
+# adapter reads each schedule as of the snapshot date. Since the 2027 Basic
+# Edition, 2027-01-01 is a real revision edge and no longer mints.
 # 2027-02-09 is the drone §232 Annex III turn-on (PP 11055 clause 2: 25% on
 # parts for use in drones, heading 8807, not already in the Annex I tier):
 # config-driven (section_232_headings.drones.basket_tranche_2), no Ch99 offset

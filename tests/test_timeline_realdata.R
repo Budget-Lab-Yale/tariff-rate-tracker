@@ -90,13 +90,11 @@ if (have_ch99) {
   #   2026-04-01 Swiss framework expiry
   #   2026-07-22 Brazil §301 turn-on      (boundary_overrides)
   #   2026-07-31 patented-pharma exclusion (boundary_overrides)
-  #   2027-01-01 refined-copper §232       (boundary_overrides; within horizon)
   #   2027-02-09 drone §232 Annex III      (boundary_overrides; within horizon)
   #   2027-04-01 start date of the ec301_* scenarios (boundary_overrides; no
   #              rate change in actual)
   config_derived <- c('2025-03-12', '2025-11-14', '2026-02-20', '2026-04-01',
                       '2026-07-22', '2026-07-31',
-                      if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-01-01')) '2027-01-01',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2028-01-01')) '2028-01-01',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-02-09')) '2027-02-09',
                       if (as.Date(pp$SERIES_HORIZON_END) >= as.Date('2027-04-01')) '2027-04-01')
@@ -124,8 +122,9 @@ if (have_ch99) {
   #              boundary_overrides until rev_20 codified it)
   #   2026-11-10 2026_rev_23 (moved the §301 cranes/chassis turn-on to 2027-01-10)
   #   2026-12-04 2026_rev_24 (polysilicon §232 turn-on)
+  #   2027-01-01 2027_basic (Nicaragua §301 step; refined-copper §232 turn-on)
   edge_owned <- c('2026-07-24', '2026-08-15', '2026-08-22', '2026-09-29',
-                  '2026-11-10', '2026-12-04')
+                  '2026-11-10', '2026-12-04', '2027-01-01')
 
   emitted <- as.character(b$date)
 
