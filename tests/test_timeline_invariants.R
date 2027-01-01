@@ -39,26 +39,33 @@ skip_all <- function(reason) {
   quit(save = 'no', status = 0)
 }
 
-# TARIFF_TS_DIR points the test at a build's own snapshots (array scratch).
-snapshot_dir <- Sys.getenv('TARIFF_TS_DIR', unset = here('data', 'timeseries'))
+# TARIFF_TS_DIR points the test at a build's own snapshots (array scratch). That
+# folder holds one build, so snapshots that are missing or on the wrong date mean
+# the build is wrong: fail. The default folder can hold leftovers from older
+# builds, or nothing: skip.
+named_build  <- nzchar(Sys.getenv('TARIFF_TS_DIR'))
+snapshot_dir <- if (named_build) Sys.getenv('TARIFF_TS_DIR') else here('data', 'timeseries')
+unusable <- function(reason) {
+  if (named_build) stop('FAILED: ', reason, ' (', snapshot_dir, ')', call. = FALSE)
+  skip_all(reason)
+}
 pp <- load_policy_params(use_policy_dates = TRUE)
 rd <- load_revision_dates(use_policy_dates = TRUE)
 horizon <- pp$SERIES_HORIZON_END
 
 snap_files <- list.files(snapshot_dir, pattern = '^snapshot_.*\\.rds$')
-if (length(snap_files) == 0) skip_all('no snapshot_*.rds in data/timeseries')
+if (length(snap_files) == 0) unusable('no snapshot_*.rds files')
 bnd_files <- grep('^snapshot_bnd_', snap_files, value = TRUE)
 if (length(bnd_files) == 0)
-  skip_all('no bnd_ snapshots yet — run a build with the unified-timeline mints first')
+  unusable('no bnd_ snapshots — run a build with the unified-timeline mints first')
 
-# A minted snapshot on a date that is now a real revision edge was left by a build
-# on an older timeline (discover_boundaries never mints on an edge). Nothing below
-# can be judged from such a mix.
-stale_bnd <- intersect(sub('^snapshot_bnd_(.*)\\.rds$', '\\1', bnd_files),
-                       as.character(rd$effective_date))
-if (length(stale_bnd) > 0)
-  skip_all(paste0('snapshots on disk come from an older timeline (minted on what is now a ',
-                  'revision edge: ', paste(stale_bnd, collapse = ', '), ')'))
+# discover_boundaries never mints on a real revision edge. In the default folder such
+# a snapshot was left by a build on an older timeline, and nothing below can be
+# judged from the mix.
+edge_bnd <- intersect(sub('^snapshot_bnd_(.*)\\.rds$', '\\1', bnd_files),
+                      as.character(rd$effective_date))
+if (length(edge_bnd) > 0)
+  unusable(paste0('bnd_ snapshot minted on a revision edge: ', paste(edge_bnd, collapse = ', ')))
 
 # --- Reconstruct the in-force interval table (real revs + minted bnd_ revs) ----
 revs_built <- sub('^snapshot_(.*)\\.rds$', '\\1', snap_files)
